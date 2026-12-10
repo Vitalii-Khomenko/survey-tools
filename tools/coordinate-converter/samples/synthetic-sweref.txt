@@ -1,0 +1,4 @@
+# SWEREF99 18 00. S1 = Stockholm city centre (public), others synthetic
+S1 153905.093 6579354.449 0.000
+S2 150000.000 6600000.000 12.500
+S3 160000.000 6400000.000

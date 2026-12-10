@@ -1,0 +1,62 @@
+/* IPKT converter — tool-specific rules. Tokens and shared components: shared/ui.css. */
+
+.format-hint code { color: var(--accent); }
+
+/* ---------- column mapping (step 02) ---------- */
+.mapping-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mapping-grid .field { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 6px; }
+.mapping-grid .field input { flex-basis: 100%; }
+
+/* ---------- sample row ---------- */
+.sample { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+.sample-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.assign { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); }
+.assign select { width: auto; min-height: 32px; padding: 4px 8px; }
+.sample-grid { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow: auto; }
+
+.sample-cell {
+  display: inline-flex;
+  align-items: stretch;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  overflow: hidden;
+  cursor: pointer;
+  max-width: 100%;
+  transition: border-color 0.12s;
+}
+.sample-cell:hover { border-color: var(--accent); }
+.sample-cell .idx { padding: 3px 6px; background: var(--border); color: var(--muted); }
+.sample-cell .val { padding: 3px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sample-cell .val.blank { color: var(--muted); opacity: 0.5; }
+.sample-cell[data-role] .idx { color: #fff; font-weight: 700; }
+.sample-cell[data-role="point"] { border-color: var(--c-p); }
+.sample-cell[data-role="point"] .idx { background: var(--c-p); }
+.sample-cell[data-role="x"] { border-color: var(--c-x); }
+.sample-cell[data-role="x"] .idx { background: var(--c-x); color: var(--on-accent); }
+.sample-cell[data-role="y"] { border-color: var(--c-y); }
+.sample-cell[data-role="y"] .idx { background: var(--c-y); color: var(--on-accent); }
+.sample-cell[data-role="z"] { border-color: var(--c-z); }
+.sample-cell[data-role="z"] .idx { background: var(--c-z); color: #1a1000; }
+
+/* ---------- format & checks (step 03) ---------- */
+.bounds-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+
+/* ---------- range selection (step 04) ---------- */
+.range-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.range-chips { display: flex; gap: 6px; }
+.range-chips .button { min-height: 40px; }
+
+/* ---------- preview ---------- */
+.preview td.col-file { color: var(--muted); max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+/* X and Y headers swap with the column order, so they are coloured by axis, not position. */
+.preview th[data-axis="x"] { color: var(--c-x); }
+.preview th[data-axis="y"] { color: var(--c-y); }
+
+@media (max-width: 520px) {
+  .mapping-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bounds-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

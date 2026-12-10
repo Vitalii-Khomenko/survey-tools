@@ -1,0 +1,37 @@
+/* coordinate-converter — tool-only styles. Shared components come from shared/ui.css. */
+
+textarea#input { min-height: 220px; font-family: var(--mono); white-space: pre; overflow-x: auto; }
+.drop-zone.compact { min-height: 0; padding: 12px 14px; gap: 2px; }
+.drop-zone.compact .drop-title { font-size: 0.92rem; }
+
+.maps-link { color: var(--accent); text-decoration: none; font-size: 0.78rem; }
+.maps-link:hover { text-decoration: underline; }
+
+/* map: tiles and markers are absolutely positioned inside a fixed-height viewport */
+.map-view {
+  position: relative; height: 440px; overflow: hidden; touch-action: none; cursor: grab;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2);
+}
+.map-view.dragging { cursor: grabbing; }
+.map-layer { position: absolute; inset: 0; }
+.map-tile { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; pointer-events: none; }
+[data-theme="dark"] .map-tile { filter: brightness(0.78) contrast(1.05) saturate(0.85); }
+.map-marker {
+  position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+  background: var(--c-p); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+.map-label {
+  position: absolute; left: 12px; top: -7px; padding: 1px 5px; border-radius: 4px; white-space: nowrap;
+  font-family: var(--mono); font-size: 0.7rem; color: #fff; background: rgba(0, 0, 0, 0.62); pointer-events: none;
+}
+.map-zoom { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; }
+.map-zoom .button { min-width: 34px; padding: 4px; font-size: 1rem; background: var(--panel); }
+.map-attribution {
+  position: absolute; right: 0; bottom: 0; margin: 0; padding: 2px 6px; font-size: 0.68rem;
+  color: #222; background: rgba(255, 255, 255, 0.78); border-top-left-radius: 6px;
+}
+
+@media (max-width: 520px) {
+  .map-view { height: 340px; }
+  textarea#input { min-height: 180px; }
+}

@@ -1,0 +1,1694 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="base-uri 'none'; connect-src 'none'; default-src 'none'; form-action 'none'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org; object-src 'none'; script-src 'sha256-Lw/R6TfGt+Cqv6oE1Yc8P4RUuhoFqxFwZpvtYY43VFQ='; style-src 'sha256-hRbq8XtbOIl/LGWsIPpCHAyariCAo6Z79RAEkeQk574='; worker-src 'none'">
+  <meta name="description" content="Offline coordinate converter: Gauss-Krüger and SWEREF99 18 00 to and from WGS84, with TXT and KML export.">
+  <title>GK ⇄ WGS84 · Coordinate converter</title>
+  <style>/* Technical UI — shared tokens and components (DESIGN_SYSTEM.md §2–§4).
+   The build puts this file before each tool's src/styles.css, which holds only tool-specific rules. */
+:root {
+  --bg: #f4f6f9;
+  --grid-line: rgb(15 23 42 / 5%);
+  --panel: #ffffff;
+  --panel-2: #f1f4f8;
+  --border: #d5dce6;
+  --border-strong: #b4c0d0;
+  --text: #0f172a;
+  --muted: #5b6b80;
+  --accent: #0891b2;
+  --accent-strong: #0e7490;
+  --accent-soft: rgb(8 145 178 / 10%);
+  --on-accent: #ffffff;
+  --ok: #059669;
+  --warn: #b45309;
+  --err: #dc2626;
+  --c-p: #7c3aed;
+  --c-x: #0891b2;
+  --c-y: #059669;
+  --c-z: #d97706;
+  --shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 8px 24px rgb(15 23 42 / 6%);
+  --mono: ui-monospace, "JetBrains Mono", "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 10px;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #07090d;
+  --grid-line: rgb(148 163 184 / 5%);
+  --panel: #0d1117;
+  --panel-2: #131a23;
+  --border: #1f2935;
+  --border-strong: #2e3b4b;
+  --text: #e6edf3;
+  --muted: #8b98a9;
+  --accent: #22d3ee;
+  --accent-strong: #67e8f9;
+  --accent-soft: rgb(34 211 238 / 10%);
+  --on-accent: #041016;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --err: #f87171;
+  --c-p: #a78bfa;
+  --c-x: #22d3ee;
+  --c-y: #34d399;
+  --c-z: #fbbf24;
+  --shadow: 0 0 0 1px rgb(255 255 255 / 2%), 0 12px 32px rgb(0 0 0 / 40%);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--bg); }
+
+body {
+  min-width: 320px;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+svg { display: block; }
+code { font-family: var(--mono); font-size: 0.9em; padding: 0.05em 0.35em; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--border); }
+a { color: var(--accent); }
+
+.shell {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+}
+
+/* ---------- top bar ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 8px 0 20px;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 22px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+h1 { margin: 0; font-family: var(--mono); font-size: 1.25rem; font-weight: 700; letter-spacing: 0.02em; }
+h1 .arrow { color: var(--accent); }
+.brand-sub { margin: 0; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.12em; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+
+/* ---------- status line ---------- */
+.status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  min-height: 42px;
+}
+.status::before { content: ">"; color: var(--accent); font-weight: 700; }
+.status[data-status="success"] { border-left-color: var(--ok); }
+.status[data-status="success"]::before { content: "✓"; color: var(--ok); }
+.status[data-status="warning"] { border-left-color: var(--warn); }
+.status[data-status="warning"]::before { content: "!"; color: var(--warn); }
+.status[data-status="error"] { border-left-color: var(--err); }
+.status[data-status="error"]::before { content: "✕"; color: var(--err); }
+
+/* ---------- layout ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 16px;
+}
+.panel-wide { grid-column: 1 / -1; }
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.panel-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.panel-head h2 { margin: 0; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.01em; }
+.push { margin-left: auto; }
+.step {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+}
+.helper, .muted { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.label {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+
+/* ---------- drop zone ---------- */
+.drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 170px;
+  padding: 24px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 50% 0%, var(--accent-soft), transparent 70%),
+    var(--panel-2);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, transform 0.15s;
+}
+.drop-zone:hover:not(:disabled), .drop-zone.drag-over { border-color: var(--accent); }
+.drop-zone.drag-over { transform: scale(1.01); background-color: var(--accent-soft); }
+.drop-zone.has-file { min-height: 110px; border-style: solid; }
+.drop-zone:disabled { cursor: wait; opacity: 0.6; }
+.drop-icon { font-size: 1.8rem; color: var(--accent); line-height: 1; }
+.drop-title { font-weight: 600; }
+.drop-hint { color: var(--muted); font-size: 0.82rem; font-family: var(--mono); }
+
+.file-info {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--border);
+}
+.file-info div:first-child { grid-column: 1 / -1; }
+.file-info div { padding: 8px 12px; background: var(--panel-2); min-width: 0; }
+.file-info dt { font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.file-info dd { margin: 0; font-family: var(--mono); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.file-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
+.file-list li {
+  display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 32px;
+  padding: 4px 4px 4px 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--panel-2); font-family: var(--mono); font-size: 0.78rem;
+}
+.file-list .name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-list .meta { color: var(--muted); white-space: nowrap; }
+.file-list .meta.warn { color: var(--warn); }
+
+/* ---------- fields ---------- */
+.options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; color: var(--muted); font-weight: 500; min-width: 0; }
+.field.inline { max-width: 320px; }
+.field.grow { flex: 1 1 220px; }
+
+input, select, textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+textarea { display: block; resize: vertical; font-size: 0.82rem; line-height: 1.45; }
+input:hover, select:hover, textarea:hover { border-color: var(--muted); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--err); }
+input[type="checkbox"] { width: 18px; min-height: 18px; height: 18px; padding: 0; accent-color: var(--accent); flex: none; cursor: pointer; }
+select:disabled, input:disabled, textarea:disabled { opacity: 0.5; cursor: not-allowed; }
+.check { display: flex; align-items: center; gap: 8px; align-self: end; min-height: 40px; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
+.check:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+
+.tag {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #fff;
+}
+.tag-p { background: var(--c-p); }
+.tag-x { background: var(--c-x); color: var(--on-accent); }
+.tag-y { background: var(--c-y); color: var(--on-accent); }
+.tag-z { background: var(--c-z); color: #1a1000; }
+
+/* ---------- buttons ---------- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.button.primary:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); box-shadow: 0 0 16px var(--accent-soft); }
+.button.ghost { background: transparent; }
+.button.danger:hover:not(:disabled) { border-color: var(--err); color: var(--err); }
+.button.small { min-height: 32px; padding: 4px 12px; font-size: 0.8rem; }
+.button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+:is(button, a, .drop-zone, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.output-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+
+/* ---------- tabs ---------- */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
+.tab {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px;
+  border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted);
+  font-weight: 600; font-size: 0.88rem; cursor: pointer; transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.tab .step { background: transparent; color: inherit; padding: 0; }
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--text); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.tab[aria-selected="true"] .step { color: var(--accent); }
+
+/* ---------- stats & progress ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+.stat-value { font-family: var(--mono); font-size: 1.6rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat.key .stat-value { color: var(--accent); }
+.stat.key { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.stat-value.warn { color: var(--warn); }
+.stat-value.err { color: var(--err); }
+.stat-label { font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+
+.progress {
+  width: 100%;
+  height: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--panel-2);
+  overflow: hidden;
+  appearance: none;
+}
+.progress::-webkit-progress-bar { background: var(--panel-2); }
+.progress::-webkit-progress-value { background: var(--accent); transition: width 0.2s; }
+.progress::-moz-progress-bar { background: var(--accent); }
+
+/* ---------- issues ---------- */
+.issues { border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--border)); border-radius: 8px; background: color-mix(in srgb, var(--warn) 6%, var(--panel)); }
+.issues summary { padding: 8px 12px; cursor: pointer; font-family: var(--mono); font-size: 0.82rem; color: var(--warn); }
+.issues summary::marker { color: var(--warn); }
+.issues ul { margin: 0; padding: 0 12px 10px 32px; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); max-height: 160px; overflow: auto; overflow-wrap: anywhere; }
+.issues.error { border-color: color-mix(in srgb, var(--err) 45%, var(--border)); background: color-mix(in srgb, var(--err) 6%, var(--panel)); }
+.issues.error summary, .issues.error summary::marker { color: var(--err); }
+
+/* ---------- preview table ---------- */
+.preview-wrap { display: flex; flex-direction: column; gap: 8px; }
+.preview-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.table-scroll { max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.preview { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.preview th {
+  position: sticky;
+  top: 0;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.preview th.h-point { color: var(--c-p); }
+.preview th.h-x { color: var(--c-x); }
+.preview th.h-y { color: var(--c-y); }
+.preview th.h-z { color: var(--c-z); }
+.preview td { padding: 5px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.preview td:first-child { color: var(--muted); width: 1%; text-align: right; }
+.preview tbody tr:hover td { background: var(--accent-soft); }
+.preview tr.empty td { padding: 28px; text-align: center; color: var(--muted); }
+.preview tr.more td { text-align: center; color: var(--muted); font-style: italic; }
+.preview tr.flagged td:nth-child(n+2) { color: var(--warn); }
+
+/* ---------- empty state ---------- */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 36px 16px; text-align: center;
+  border: 1px dashed var(--border); border-radius: 8px; background: var(--panel-2); color: var(--muted);
+}
+.empty-state p { margin: 0; }
+.empty-icon { font-size: 2rem; color: var(--accent); line-height: 1; }
+
+/* ---------- footer ---------- */
+.footer { padding: 20px 0 0; text-align: center; color: var(--muted); font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.04em; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+[hidden] { display: none !important; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .shell { padding-left: 12px; padding-right: 12px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats .stat.key { grid-column: 1 / -1; order: -1; }
+  .stat-value { font-size: 1.3rem; }
+  .actions .button { flex: 1 1 auto; }
+  .chips { flex: 1 1 100%; }
+  .chips .button { flex: 1 1 0; }
+  .output-controls .actions { flex: 1 1 100%; }
+  .topbar-right { width: 100%; justify-content: space-between; }
+  .brand-sub { display: none; }
+  .tab { flex: 1 1 auto; justify-content: center; padding: 6px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* coordinate-converter — tool-only styles. Shared components come from shared/ui.css. */
+
+textarea#input { min-height: 220px; font-family: var(--mono); white-space: pre; overflow-x: auto; }
+.drop-zone.compact { min-height: 0; padding: 12px 14px; gap: 2px; }
+.drop-zone.compact .drop-title { font-size: 0.92rem; }
+
+.maps-link { color: var(--accent); text-decoration: none; font-size: 0.78rem; }
+.maps-link:hover { text-decoration: underline; }
+
+/* map: tiles and markers are absolutely positioned inside a fixed-height viewport */
+.map-view {
+  position: relative; height: 440px; overflow: hidden; touch-action: none; cursor: grab;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2);
+}
+.map-view.dragging { cursor: grabbing; }
+.map-layer { position: absolute; inset: 0; }
+.map-tile { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; pointer-events: none; }
+[data-theme="dark"] .map-tile { filter: brightness(0.78) contrast(1.05) saturate(0.85); }
+.map-marker {
+  position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+  background: var(--c-p); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+.map-label {
+  position: absolute; left: 12px; top: -7px; padding: 1px 5px; border-radius: 4px; white-space: nowrap;
+  font-family: var(--mono); font-size: 0.7rem; color: #fff; background: rgba(0, 0, 0, 0.62); pointer-events: none;
+}
+.map-zoom { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; }
+.map-zoom .button { min-width: 34px; padding: 4px; font-size: 1rem; background: var(--panel); }
+.map-attribution {
+  position: absolute; right: 0; bottom: 0; margin: 0; padding: 2px 6px; font-size: 0.68rem;
+  color: #222; background: rgba(255, 255, 255, 0.78); border-top-left-radius: 6px;
+}
+
+@media (max-width: 520px) {
+  .map-view { height: 340px; }
+  textarea#input { min-height: 180px; }
+}
+</style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◈</span>
+        <div>
+          <h1>GK <span class="arrow" aria-hidden="true">⇄</span> WGS84</h1>
+          <p class="brand-sub">Coordinate converter</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="badge" title="Conversion runs in your browser. Map tiles load only after you press Load map.">
+          <span class="dot ok" aria-hidden="true"></span>Offline · map optional
+        </span>
+        <button id="themeToggle" class="button ghost small" type="button" aria-pressed="true">Light mode</button>
+      </div>
+    </header>
+
+    <p id="status" class="status" role="status" aria-live="polite" data-status="info">Choose a direction, then paste or import points.</p>
+
+    <div class="tabs" role="tablist" aria-label="Conversion direction">
+      <button id="tab-gk" class="tab" type="button" role="tab" data-mode="gk" aria-selected="true" aria-controls="workspace"><span class="step">01</span>GK → WGS84</button>
+      <button id="tab-sweref" class="tab" type="button" role="tab" data-mode="sweref" aria-selected="false" aria-controls="workspace" tabindex="-1"><span class="step">02</span>SWEREF99 18 00 → WGS84</button>
+      <button id="tab-wgs" class="tab" type="button" role="tab" data-mode="wgs" aria-selected="false" aria-controls="workspace" tabindex="-1"><span class="step">03</span>WGS84 → GK / SWEREF99</button>
+    </div>
+
+    <main id="workspace" class="layout" role="tabpanel" aria-labelledby="tab-gk">
+      <!-- STEP 01 -->
+      <section class="panel" aria-labelledby="stepInput">
+        <header class="panel-head">
+          <span class="step">01</span>
+          <h2 id="stepInput">Points</h2>
+          <span id="systemTag" class="tag tag-p">GK · Bessel / DHDN</span>
+          <div class="chips push">
+            <button id="sampleBtn" class="button ghost small" type="button">Sample</button>
+            <button id="clearBtn" class="button danger small" type="button" disabled>Clear</button>
+          </div>
+        </header>
+        <label id="targetField" class="field" for="target" hidden>Target system
+          <select id="target">
+            <option value="gk">Gauss-Krüger (3° zones, DHDN)</option>
+            <option value="sweref">SWEREF99 18 00 (EPSG:3011)</option>
+          </select>
+        </label>
+        <label class="field" for="input"><span id="inputLabel">PointID Easting Northing [Height]</span>
+          <textarea id="input" rows="11" spellcheck="false" autocomplete="off" wrap="off" placeholder="P1 3500000.000 5500000.000 100.000"></textarea>
+        </label>
+        <p id="formatHint" class="helper">One point per line. Separators: space, tab, ; or |. Lines starting with # or // are comments.</p>
+        <input id="fileInput" class="visually-hidden" type="file" accept=".txt,text/plain">
+        <button id="dropZone" class="drop-zone compact" type="button" aria-describedby="dropHint">
+          <span class="drop-title">Import TXT</span>
+          <span id="dropHint" class="drop-hint">drop a .txt file or click · 5 MB · replaces the points above</span>
+        </button>
+      </section>
+
+      <!-- STEP 02 -->
+      <section class="panel" aria-labelledby="stepResult">
+        <header class="panel-head">
+          <span class="step">02</span>
+          <h2 id="stepResult">Result</h2>
+          <span id="resultSystem" class="muted mono push">→ WGS84</span>
+        </header>
+        <div class="stats">
+          <div class="stat key"><span id="statPoints" class="stat-value">0</span><span class="stat-label">Converted</span></div>
+          <div class="stat"><span id="statLines" class="stat-value">0</span><span class="stat-label">Data lines</span></div>
+          <div class="stat"><span id="statErrors" class="stat-value">0</span><span class="stat-label">Problems</span></div>
+          <div class="stat"><span id="statWarnings" class="stat-value">0</span><span class="stat-label">Notes</span></div>
+        </div>
+        <details id="errorsBox" class="issues error" hidden>
+          <summary id="errorsSummary"></summary>
+          <ul id="errorsList"></ul>
+        </details>
+        <details id="warningsBox" class="issues" hidden>
+          <summary id="warningsSummary"></summary>
+          <ul id="warningsList"></ul>
+        </details>
+        <div class="actions">
+          <button id="downloadTxt" class="button primary" type="button" disabled>Download TXT</button>
+          <button id="copyBtn" class="button" type="button" disabled>Copy</button>
+          <button id="downloadKml" class="button" type="button" disabled>Export KML</button>
+        </div>
+        <p class="helper">Rows with problems are left out; the others are still converted. TXT is tab-separated with a header row.</p>
+      </section>
+
+      <!-- STEP 03 -->
+      <section class="panel panel-wide" aria-labelledby="stepPreview">
+        <header class="panel-head">
+          <span class="step">03</span>
+          <h2 id="stepPreview">Converted points</h2>
+          <span id="resultSummary" class="muted push">Nothing converted yet.</span>
+        </header>
+        <div class="table-scroll">
+          <table class="preview" aria-describedby="resultSummary">
+            <thead><tr id="previewHead"></tr></thead>
+            <tbody id="previewBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- STEP 04 -->
+      <section class="panel panel-wide" aria-labelledby="stepMap">
+        <header class="panel-head">
+          <span class="step">04</span>
+          <h2 id="stepMap">Map</h2>
+          <span class="muted">Online · optional</span>
+          <div class="chips push">
+            <button id="mapFit" class="button ghost small" type="button" hidden>Fit points</button>
+            <button id="mapToggle" class="button small" type="button">Load map</button>
+          </div>
+        </header>
+        <p id="mapIntro" class="helper">The map is the only online part of this tool. Pressing <strong>Load map</strong> fetches map tiles from Esri (OpenStreetMap as a fallback); the tile servers then learn which area you are looking at. Your point list is never sent. KML export works without the map.</p>
+        <div id="mapView" class="map-view" hidden>
+          <div id="mapTiles" class="map-layer" aria-hidden="true"></div>
+          <div id="mapMarkers" class="map-layer" role="list" aria-label="Converted points on the map"></div>
+          <div class="map-zoom">
+            <button id="zoomIn" class="button small" type="button" aria-label="Zoom in">+</button>
+            <button id="zoomOut" class="button small" type="button" aria-label="Zoom out">−</button>
+          </div>
+          <p id="mapAttribution" class="map-attribution"></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">survey-tools · coordinate-converter v2.0.0 · Converts in your browser. No uploads; map tiles only on request.</footer>
+  </div>
+  <script>// Shared DOM kit for every tool (DESIGN_SYSTEM.md §5). app.js imports from here; the build places this
+// file first in the page script. Names declared here are reserved in every tool.
+
+const THEME_KEY = 'surveyTools.theme';
+const DOWNLOAD_REVOKE_DELAY_MS = 30000;
+
+/** The status line: one sentence, type = info | success | warning | error. */
+function setStatus(message, type = 'info') {
+  const status = document.getElementById('status');
+  status.textContent = message;
+  status.dataset.status = type;
+}
+
+/* ---------- theme ---------- */
+
+function applyTheme(theme, persist = false) {
+  const isDark = theme === 'dark';
+  document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+  const toggle = document.getElementById('themeToggle');
+  if (toggle) {
+    toggle.textContent = isDark ? 'Light mode' : 'Dark mode';
+    toggle.setAttribute('aria-pressed', String(isDark));
+  }
+  if (persist) storageSet(THEME_KEY, isDark ? 'dark' : 'light');
+}
+
+/** Stored choice first, then prefers-color-scheme; dark when neither says otherwise. */
+function initTheme() {
+  const stored = storageGet(THEME_KEY, null);
+  const prefersLight = window.matchMedia?.('(prefers-color-scheme: light)').matches;
+  applyTheme(stored === 'dark' || stored === 'light' ? stored : prefersLight ? 'light' : 'dark');
+  document.getElementById('themeToggle')?.addEventListener('click', () => {
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+  });
+}
+
+/* ---------- storage (optional: private mode or blocked storage must not break the tool) ---------- */
+
+function storageGet(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function storageSet(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Persistence is a convenience only.
+  }
+}
+
+/* ---------- files out ---------- */
+
+function downloadBlob(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Revoke late: slow mobile browsers start the download after click() returns.
+  setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_REVOKE_DELAY_MS);
+}
+
+function downloadText(text, fileName, type = 'text/plain;charset=utf-8') {
+  downloadBlob(new Blob([text], { type }), fileName);
+}
+
+/** Clipboard API where allowed (secure context), otherwise a hidden-textarea copy. */
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // Permission denied: fall through to the selection copy.
+    }
+  }
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.className = 'visually-hidden';
+  document.body.append(area);
+  area.select();
+  const copied = document.execCommand('copy');
+  area.remove();
+  if (!copied) throw new Error('Clipboard copy is not available in this browser.');
+}
+
+/* ---------- files in ---------- */
+
+/** Wires a button.drop-zone and its hidden file input: click, keyboard, drag and drop. */
+function bindDropZone(zone, input, onFiles) {
+  zone.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    const files = [...input.files];
+    input.value = '';
+    if (files.length) onFiles(files);
+  });
+  const over = (event) => {
+    event.preventDefault();
+    zone.classList.add('drag-over');
+  };
+  zone.addEventListener('dragenter', over);
+  zone.addEventListener('dragover', over);
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    zone.classList.remove('drag-over');
+    const files = [...(event.dataTransfer?.files ?? [])];
+    if (files.length) onFiles(files);
+  });
+  // A file dropped beside the zone must not navigate away from the tool.
+  for (const type of ['dragover', 'drop']) {
+    window.addEventListener(type, (event) => {
+      if (!zone.contains(event.target)) event.preventDefault();
+    });
+  }
+}
+
+/* ---------- small helpers ---------- */
+
+/** Element with an optional class and text (text goes through textContent only). */
+function createNode(tag, className = '', text = '') {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== '') node.textContent = text;
+  return node;
+}
+
+function debounce(callback, delay) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => callback(...args), delay);
+  };
+}
+
+function formatBytes(size) {
+  if (size < 1024) return size + ' B';
+  if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+  return (size / 1024 / 1024).toFixed(2) + ' MB';
+}
+
+// core.js — coordinate converter logic. Pure functions, no DOM; unit-tested in Node (tests/core.test.mjs).
+//
+//   Gauss-Krüger (Bessel 1841, Potsdam/DHDN datum, 3° zones)  ⇄  WGS84
+//   SWEREF99 18 00 (EPSG:3011, GRS80 transverse Mercator)       ⇄  WGS84
+//
+// Datum shift DHDN ⇄ WGS84: one 7-parameter Helmert transformation (position vector convention),
+// applied forward for GK → WGS84 and exactly inverted for WGS84 → GK. Formulas: TECHNICAL_SPECIFICATION.md.
+
+const DEG = Math.PI / 180;
+const SEC = DEG / 3600;
+
+const BESSEL = Object.freeze({ a: 6377397.15508, f: 3.34277321e-3 });
+const WGS84 = Object.freeze({ a: 6378137.0, f: 1 / 298.257223563 });
+const GRS80 = Object.freeze({ a: 6378137.0, f: 1 / 298.257222101 });
+
+/** DHDN (Potsdam) -> WGS84: translations in m, rotations in arc seconds, scale in ppm. */
+const DHDN_TO_WGS84 = Object.freeze({ dx: 598.1, dy: 73.7, dz: 418.2, rx: 0.202, ry: 0.045, rz: -2.455, ppm: 6.7 });
+
+const eccentricity2 = ({ f }) => 2 * f - f * f;
+
+function geodeticToCartesian(lat, lng, ellipsoid) {
+  const e2 = eccentricity2(ellipsoid);
+  const phi = lat * DEG;
+  const lambda = lng * DEG;
+  const n = ellipsoid.a / Math.sqrt(1 - e2 * Math.sin(phi) ** 2);
+  return [n * Math.cos(phi) * Math.cos(lambda), n * Math.cos(phi) * Math.sin(lambda), n * (1 - e2) * Math.sin(phi)];
+}
+
+function cartesianToGeodetic([x, y, z], ellipsoid) {
+  const e2 = eccentricity2(ellipsoid);
+  const p = Math.sqrt(x * x + y * y);
+  let phi = Math.atan2(z, p * (1 - e2));
+  let previous;
+  do {
+    previous = phi;
+    const n = ellipsoid.a / Math.sqrt(1 - e2 * Math.sin(previous) ** 2);
+    phi = Math.atan2(z + e2 * n * Math.sin(previous), p);
+  } while (Math.abs(phi - previous) > 1e-11);
+  return { lat: phi / DEG, lng: Math.atan2(y, x) / DEG };
+}
+
+function helmertMatrix({ rx, ry, rz, ppm }) {
+  const [a, b, c, m] = [rx * SEC, ry * SEC, rz * SEC, ppm / 1e6];
+  return [[1 + m, -c, b], [c, 1 + m, -a], [-b, a, 1 + m]];
+}
+
+function helmertForward(point, parameters) {
+  const r = helmertMatrix(parameters);
+  const t = [parameters.dx, parameters.dy, parameters.dz];
+  return r.map((row, i) => t[i] + row[0] * point[0] + row[1] * point[1] + row[2] * point[2]);
+}
+
+/** Exact inverse of helmertForward: solves R·p = q − t (Cramer's rule on the 3×3 matrix). */
+function helmertInverse(point, parameters) {
+  const r = helmertMatrix(parameters);
+  const q = [point[0] - parameters.dx, point[1] - parameters.dy, point[2] - parameters.dz];
+  const det = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+    m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const d = det(r);
+  return [0, 1, 2].map((column) => det(r.map((row, i) => row.map((value, j) => (j === column ? q[i] : value)))) / d);
+}
+
+/** Geographic coordinates on the Potsdam datum (Bessel) -> WGS84. */
+function potsdamToWgs84(lat, lng) {
+  return cartesianToGeodetic(helmertForward(geodeticToCartesian(lat, lng, BESSEL), DHDN_TO_WGS84), WGS84);
+}
+
+/** WGS84 -> Potsdam datum (Bessel): the exact inverse of potsdamToWgs84. */
+function wgs84ToPotsdam(lat, lng) {
+  return cartesianToGeodetic(helmertInverse(geodeticToCartesian(lat, lng, WGS84), DHDN_TO_WGS84), BESSEL);
+}
+
+/* ---------- Gauss-Krüger on the Bessel ellipsoid ---------- */
+
+function besselSeries() {
+  const { a, f } = BESSEL;
+  const c = a / (1 - f);
+  const ex2 = (2 * f - f * f) / ((1 - f) * (1 - f));
+  const ex4 = ex2 * ex2;
+  const ex6 = ex4 * ex2;
+  const ex8 = ex4 * ex4;
+  return { c, ex2, ex4, ex6, ex8, e0: c * DEG * (1 - 3 * ex2 / 4 + 45 * ex4 / 64 - 175 * ex6 / 256 + 11025 * ex8 / 16384) };
+}
+
+/** GK easting/northing (zone in the first digit of the easting) -> Potsdam latitude/longitude. */
+function gkToPotsdam(easting, northing) {
+  const { c, ex2, ex4, ex6, ex8, e0 } = besselSeries();
+  const f2 = (180 / Math.PI) * (3 * ex2 / 8 - 3 * ex4 / 16 + 213 * ex6 / 2048 - 255 * ex8 / 4096);
+  const f4 = (180 / Math.PI) * (21 * ex4 / 256 - 21 * ex6 / 256 + 533 * ex8 / 8192);
+  const f6 = (180 / Math.PI) * (151 * ex6 / 6144 - 453 * ex8 / 12288);
+  const sigma = northing / e0;
+  const sigmaRad = sigma * DEG;
+  const footLat = sigma + f2 * Math.sin(2 * sigmaRad) + f4 * Math.sin(4 * sigmaRad) + f6 * Math.sin(6 * sigmaRad);
+  const br = footLat * DEG;
+  const tan1 = Math.tan(br);
+  const tan2 = tan1 * tan1;
+  const tan4 = tan2 * tan2;
+  const cos1 = Math.cos(br);
+  const etasq = ex2 * cos1 * cos1;
+  const nd = c / Math.sqrt(1 + etasq);
+  const nd2 = nd * nd;
+  const zone = Math.trunc(easting / 1e6);
+  const dy = easting - (zone * 1e6 + 500000);
+  const dy2 = dy * dy;
+  const b2 = -tan1 * (1 + etasq) / (2 * nd2);
+  const b4 = tan1 * (5 + 3 * tan2 + 6 * etasq * (1 - tan2)) / (24 * nd2 * nd2);
+  const b6 = -tan1 * (61 + 90 * tan2 + 45 * tan4) / (720 * nd2 * nd2 * nd2);
+  const l1 = 1 / (nd * cos1);
+  const l3 = -(1 + 2 * tan2 + etasq) / (6 * nd2 * nd * cos1);
+  const l5 = (5 + 28 * tan2 + 24 * tan4) / (120 * nd2 * nd2 * nd * cos1);
+  return {
+    lat: footLat + (180 / Math.PI) * (b2 * dy2 + b4 * dy2 * dy2 + b6 * dy2 * dy2 * dy2),
+    lng: zone * 3 + (180 / Math.PI) * (l1 * dy + l3 * dy2 * dy + l5 * dy2 * dy2 * dy)
+  };
+}
+
+/** Potsdam latitude/longitude -> GK in the nearest 3° zone. Null outside lat 46–56°, lng 5–16°. */
+function potsdamToGk(lat, lng) {
+  if (!(lat >= 46 && lat <= 56 && lng >= 5 && lng <= 16)) return null;
+  const { c, ex2, ex4, ex6, ex8, e0 } = besselSeries();
+  const e2 = c * (-3 * ex2 / 8 + 15 * ex4 / 32 - 525 * ex6 / 1024 + 2205 * ex8 / 4096);
+  const e4 = c * (15 * ex4 / 256 - 105 * ex6 / 1024 + 2205 * ex8 / 16384);
+  const e6 = c * (-35 * ex6 / 3072 + 315 * ex8 / 12288);
+  const br = lat * DEG;
+  const tan1 = Math.tan(br);
+  const tan2 = tan1 * tan1;
+  const tan4 = tan2 * tan2;
+  const cos1 = Math.cos(br);
+  const cos2 = cos1 * cos1;
+  const etasq = ex2 * cos2;
+  const nd = c / Math.sqrt(1 + etasq);
+  const g = e0 * lat + e2 * Math.sin(2 * br) + e4 * Math.sin(4 * br) + e6 * Math.sin(6 * br);
+  const zone = Math.trunc((lng + 1.5) / 3);
+  const dl = (lng - zone * 3) * DEG;
+  const dl2 = dl * dl;
+  const northing = g + nd * cos2 * tan1 * dl2 / 2 + nd * cos2 * cos2 * tan1 * (5 - tan2 + 9 * etasq) * dl2 * dl2 / 24;
+  const easting = nd * cos1 * dl + nd * cos2 * cos1 * (1 - tan2 + etasq) * dl2 * dl / 6 +
+    nd * cos2 * cos2 * cos1 * (5 - 18 * tan2 + tan4) * dl2 * dl2 * dl / 120 + zone * 1e6 + 500000;
+  return { easting, northing, zone };
+}
+
+function gkToWgs84(easting, northing) {
+  const potsdam = gkToPotsdam(easting, northing);
+  return potsdamToWgs84(potsdam.lat, potsdam.lng);
+}
+
+function wgs84ToGk(lat, lng) {
+  const potsdam = wgs84ToPotsdam(lat, lng);
+  return potsdamToGk(potsdam.lat, potsdam.lng);
+}
+
+/* ---------- SWEREF99 18 00 (EPSG:3011): transverse Mercator on GRS80 ---------- */
+
+const SWEREF_18 = Object.freeze({ lon0: 18, k0: 1, falseEasting: 150000, falseNorthing: 0 });
+
+function sweref99ToWgs84(easting, northing) {
+  const { a } = GRS80;
+  const e2 = eccentricity2(GRS80);
+  const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+  const x = easting - SWEREF_18.falseEasting;
+  const mu = (northing - SWEREF_18.falseNorthing) / SWEREF_18.k0 / (a * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256));
+  const fp = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 ** 2 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) +
+    (151 * e1 ** 3 / 96) * Math.sin(6 * mu) + (1097 * e1 ** 4 / 512) * Math.sin(8 * mu);
+  const sin = Math.sin(fp);
+  const cos = Math.cos(fp);
+  const tan2 = Math.tan(fp) ** 2;
+  const n1 = a / Math.sqrt(1 - e2 * sin * sin);
+  const r1 = a * (1 - e2) / Math.pow(1 - e2 * sin * sin, 1.5);
+  const d = x / (n1 * SWEREF_18.k0);
+  const c1 = e2 * cos * cos / (1 - e2);
+  const lat = fp - (n1 * Math.tan(fp) / r1) * (d ** 2 / 2 - (5 + 3 * tan2 + 10 * c1 - 4 * c1 * c1 - 9 * e2 * cos * cos) * d ** 4 / 24 +
+    (61 + 90 * tan2 + 298 * c1 + 45 * tan2 * tan2 - 252 * e2 * cos * cos - 3 * c1 * c1) * d ** 6 / 720);
+  const lng = SWEREF_18.lon0 * DEG + (d - (1 + 2 * tan2 + c1) * d ** 3 / 6 +
+    (5 - 2 * c1 + 28 * tan2 - 3 * c1 * c1 + 8 * e2 * cos * cos + 24 * tan2 * tan2) * d ** 5 / 120) / cos;
+  return { lat: lat / DEG, lng: lng / DEG };
+}
+
+function wgs84ToSweref99(lat, lng) {
+  const { a } = GRS80;
+  const e2 = eccentricity2(GRS80);
+  const phi = lat * DEG;
+  const sin = Math.sin(phi);
+  const cos = Math.cos(phi);
+  const tan2 = Math.tan(phi) ** 2;
+  const n = a / Math.sqrt(1 - e2 * sin * sin);
+  const c = e2 * cos * cos / (1 - e2);
+  const A = (lng - SWEREF_18.lon0) * DEG * cos;
+  const m = a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256) * phi - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * phi) +
+    (15 * e2 * e2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * phi) - (35 * e2 ** 3 / 3072) * Math.sin(6 * phi));
+  const easting = SWEREF_18.k0 * n * (A + (1 - tan2 + c) * A ** 3 / 6 + (5 - 18 * tan2 + tan2 * tan2 + 72 * c - 58 * e2 * cos * cos) * A ** 5 / 120);
+  const northing = SWEREF_18.k0 * (m + n * Math.tan(phi) * (A * A / 2 + (5 - tan2 + 9 * c + 4 * c * c) * A ** 4 / 24 +
+    (61 - 58 * tan2 + tan2 * tan2 + 600 * c - 330 * e2 * cos * cos) * A ** 6 / 720));
+  return { easting: easting + SWEREF_18.falseEasting, northing: northing + SWEREF_18.falseNorthing };
+}
+
+/* ---------- areas of use (warnings, not errors) ---------- */
+
+const inGkArea = (lat, lng) => lat >= 46 && lat <= 56 && lng >= 5 && lng <= 16;
+const inSweref18Area = (lat, lng) => lat >= 54.5 && lat <= 70 && lng >= 16.5 && lng <= 19.5;
+
+/* ---------- text input ---------- */
+
+const DECIMAL = /^\d+(?:\.\d+)?$/;
+const SIGNED_DECIMAL = /^-?\d+(?:\.\d+)?$/;
+
+/** Digits with one optional decimal point. Coordinates are never negative in the supported areas. */
+function parseStrictDecimal(value) {
+  const text = String(value).trim();
+  return DECIMAL.test(text) ? Number(text) : null;
+}
+
+/** Heights may be negative (below sea level). */
+function parseStrictHeight(value) {
+  const text = String(value).trim();
+  return SIGNED_DECIMAL.test(text) ? Number(text) : null;
+}
+
+const MODES = Object.freeze({
+  gk: {
+    label: 'Gauss-Krüger', first: 'Easting', second: 'Northing', requiresHeight: true,
+    plausible: (first, second) => first >= 2000000 && first <= 6000000 && second >= 4500000 && second <= 6500000
+  },
+  sweref: {
+    label: 'SWEREF99 18 00', first: 'Easting', second: 'Northing', requiresHeight: true,
+    plausible: (first, second) => first >= 0 && first <= 1500000 && second >= 5000000 && second <= 8000000
+  },
+  wgs: {
+    // The practical area (Germany to Sweden) keeps numeric parts of a point ID, such as "Station 12",
+    // from being read as a latitude. Points outside it still import through the standard layout.
+    label: 'WGS84', first: 'Latitude', second: 'Longitude', requiresHeight: false,
+    plausible: (first, second) => first >= 45 && first <= 72 && second >= 4 && second <= 32
+  }
+});
+
+/** Removes a BOM, control characters, comment lines (# or //) and trailing comments. */
+function cleanLine(line) {
+  const trimmed = String(line).replace(/^﻿/, '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ').trim();
+  if (!trimmed) return { content: '', kind: 'blank' };
+  if (trimmed.startsWith('#') || trimmed.startsWith('//')) return { content: '', kind: 'comment' };
+  const content = trimmed.replace(/\s+#.*$/, '').replace(/\s+\/\/.*$/, '').trim();
+  return content ? { content, kind: 'data' } : { content: '', kind: 'comment' };
+}
+
+/**
+ * One input line: PointID (may contain spaces), two coordinates, optional height. Separators: spaces,
+ * tabs, ";" or "|". The first plausible coordinate pair after the ID wins; otherwise columns 2 and 3.
+ */
+function parseLine(line, mode, lineNumber) {
+  const config = MODES[mode];
+  if (!config) return { error: 'Line ' + lineNumber + ': unsupported mode.' };
+  const cleaned = cleanLine(line);
+  if (cleaned.kind !== 'data') return { skip: true, skipKind: cleaned.kind };
+
+  const tokens = cleaned.content.split(/[\s;|]+/).filter(Boolean);
+  let at = -1;
+  for (let index = 1; index < tokens.length - 1; index += 1) {
+    const first = parseStrictDecimal(tokens[index]);
+    const second = parseStrictDecimal(tokens[index + 1]);
+    if (first !== null && second !== null && config.plausible(first, second)) {
+      at = index;
+      break;
+    }
+  }
+  if (at === -1 && tokens.length >= 3 && parseStrictDecimal(tokens[1]) !== null && parseStrictDecimal(tokens[2]) !== null) at = 1;
+  if (at === -1) {
+    if (tokens.length >= 3) {
+      const invalid = [[config.first, tokens[1]], [config.second, tokens[2]]].filter(([, value]) => parseStrictDecimal(value) === null).map(([name]) => name);
+      if (invalid.length) {
+        return { error: 'Line ' + lineNumber + ': ' + invalid.join(' and ') + ' must be digits with one optional decimal point (no comma, no sign).' };
+      }
+    }
+    return { error: 'Line ' + lineNumber + ': could not find ' + config.first + ' and ' + config.second + '. Write: PointID ' + config.first + ' ' + config.second + (config.requiresHeight ? ' [Height]' : '') + '.' };
+  }
+
+  const pointId = tokens.slice(0, at).join(' ');
+  let used = at + 2;
+  let heightText = null;
+  let defaultedHeight = false;
+  if (config.requiresHeight) {
+    if (tokens.length > used && parseStrictHeight(tokens[used]) !== null) {
+      heightText = tokens[used];
+      used += 1;
+    } else {
+      heightText = '0.000';
+      defaultedHeight = true;
+    }
+  }
+  return {
+    pointId,
+    firstText: tokens[at],
+    secondText: tokens[at + 1],
+    first: parseStrictDecimal(tokens[at]),
+    second: parseStrictDecimal(tokens[at + 1]),
+    heightText,
+    height: heightText === null ? null : parseStrictHeight(heightText),
+    defaultedHeight,
+    multiPartId: at > 1,
+    extraFields: Math.max(0, tokens.length - used)
+  };
+}
+
+/** Imported TXT -> clean tab-separated rows for the input box, plus a summary of what was removed. */
+function normalizeImport(text, mode) {
+  const lines = [];
+  const summary = { imported: 0, blank: 0, comments: 0, invalid: 0, defaultedHeights: 0, multiPartIds: 0, extraFields: 0 };
+  String(text).split(/\r?\n/).forEach((line, index) => {
+    const parsed = parseLine(line, mode, index + 1);
+    if (parsed.skip) {
+      if (parsed.skipKind === 'comment') summary.comments += 1;
+      else summary.blank += 1;
+      return;
+    }
+    if (parsed.error) {
+      summary.invalid += 1;
+      return;
+    }
+    const fields = [parsed.pointId, parsed.firstText, parsed.secondText];
+    if (MODES[mode].requiresHeight) fields.push(parsed.heightText);
+    lines.push(fields.join('\t'));
+    summary.imported += 1;
+    if (parsed.defaultedHeight) summary.defaultedHeights += 1;
+    if (parsed.multiPartId) summary.multiPartIds += 1;
+    summary.extraFields += parsed.extraFields;
+  });
+  return { text: lines.join('\n'), summary };
+}
+
+/* ---------- conversion ---------- */
+
+/**
+ * Converts every data line of `text`.
+ *   mode gk | sweref: rows carry the input easting/northing/height and the WGS84 result
+ *   mode wgs:         rows carry the input latitude/longitude and easting/northing in `target` (gk | sweref)
+ * Rows keep their line number. Problems are reported per line; valid rows are still converted.
+ */
+function convertText(text, mode, target = 'gk') {
+  const rows = [];
+  const errors = [];
+  const warnings = [];
+  String(text).split('\n').forEach((line, index) => {
+    const lineNumber = index + 1;
+    const parsed = parseLine(line, mode, lineNumber);
+    if (parsed.skip) return;
+    if (parsed.error) {
+      errors.push(parsed.error);
+      return;
+    }
+    const prefix = 'Line ' + lineNumber + ' (' + parsed.pointId + '): ';
+    if (parsed.defaultedHeight) warnings.push(prefix + 'no height; 0.000 was used.');
+    if (parsed.extraFields) warnings.push(prefix + parsed.extraFields + ' extra field(s) ignored.');
+
+    if (mode === 'wgs') {
+      const lat = parsed.first;
+      const lng = parsed.second;
+      if (lat > 90 || lng > 180) {
+        errors.push(prefix + 'latitude must be at most 90 and longitude at most 180.');
+        return;
+      }
+      if (target === 'sweref') {
+        if (!inSweref18Area(lat, lng)) warnings.push(prefix + 'outside the practical SWEREF99 18 00 area (lat 54.5–70, lng 16.5–19.5). Check the result.');
+        const result = wgs84ToSweref99(lat, lng);
+        rows.push({ line: lineNumber, pointId: parsed.pointId, lat, lng, easting: result.easting, northing: result.northing, height: null, system: 'SWEREF99' });
+      } else {
+        const result = wgs84ToGk(lat, lng);
+        if (!result) {
+          errors.push(prefix + 'outside the Gauss-Krüger area of this tool (lat 46–56, lng 5–16).');
+          return;
+        }
+        rows.push({ line: lineNumber, pointId: parsed.pointId, lat, lng, easting: result.easting, northing: result.northing, height: null, system: 'GK' });
+      }
+      return;
+    }
+
+    const result = mode === 'gk' ? gkToWgs84(parsed.first, parsed.second) : sweref99ToWgs84(parsed.first, parsed.second);
+    if (!Number.isFinite(result.lat) || !Number.isFinite(result.lng)) {
+      errors.push(prefix + 'the conversion gave no valid position.');
+      return;
+    }
+    if (mode === 'gk' && !inGkArea(result.lat, result.lng)) {
+      warnings.push(prefix + 'the result lies outside the Gauss-Krüger area (lat 46–56, lng 5–16). Check the zone digit of the easting.');
+    }
+    if (mode === 'sweref' && !inSweref18Area(result.lat, result.lng)) {
+      warnings.push(prefix + 'outside the practical SWEREF99 18 00 area (lat 54.5–70, lng 16.5–19.5). Check the result.');
+    }
+    rows.push({
+      line: lineNumber, pointId: parsed.pointId, lat: result.lat, lng: result.lng,
+      easting: parsed.first, northing: parsed.second, height: parsed.height, system: mode === 'gk' ? 'GK' : 'SWEREF99'
+    });
+  });
+  return { rows, errors, warnings };
+}
+
+/* ---------- output ---------- */
+
+const formatLatLng = (value) => value.toFixed(8);
+const formatMetres = (value) => value.toFixed(3);
+
+/** Tab-separated TXT with a header row (the column names say the system). */
+function formatTxt(rows, mode, target = 'gk') {
+  const system = mode === 'gk' || (mode === 'wgs' && target === 'gk') ? 'GK' : 'SWEREF99';
+  const lines = mode === 'wgs'
+    ? [['PointID', 'Latitude_WGS84', 'Longitude_WGS84', 'Easting_' + system, 'Northing_' + system].join('\t'),
+      ...rows.map((row) => [row.pointId, formatLatLng(row.lat), formatLatLng(row.lng), formatMetres(row.easting), formatMetres(row.northing)].join('\t'))]
+    : [['PointID', 'Easting_' + system, 'Northing_' + system, 'Height', 'Latitude_WGS84', 'Longitude_WGS84'].join('\t'),
+      ...rows.map((row) => [row.pointId, formatMetres(row.easting), formatMetres(row.northing), formatMetres(row.height), formatLatLng(row.lat), formatLatLng(row.lng)].join('\t'))];
+  return lines.join('\n') + '\n';
+}
+
+function escapeXml(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+
+/** KML placemarks for WGS84 points (longitude, latitude, 0). */
+function formatKml(points, name = 'Converted points') {
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<kml xmlns="http://www.opengis.net/kml/2.2">',
+    '<Document>',
+    '<name>' + escapeXml(name) + '</name>',
+    ...points.map((point) => '<Placemark><name>' + escapeXml(point.pointId) + '</name><Point><coordinates>' +
+      point.lng.toFixed(8) + ',' + point.lat.toFixed(8) + ',0</coordinates></Point></Placemark>'),
+    '</Document>',
+    '</kml>',
+    ''
+  ].join('\n');
+}
+
+const dateStamp = (date) => date.getFullYear() + String(date.getMonth() + 1).padStart(2, '0') + String(date.getDate()).padStart(2, '0');
+
+/** "<import name>_<suffix>.<ext>" when a TXT was imported, otherwise "<fallback>_<YYYYMMDD>.<ext>". */
+function outputName(sourceName, suffix, fallback, extension, date = new Date()) {
+  const base = sourceName ? String(sourceName).replace(/\.[A-Za-z0-9]{1,8}$/, '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^[._]+/, '').slice(0, 60) : '';
+  return (base ? base + (suffix ? '_' + suffix : '') : fallback + '_' + dateStamp(date)) + '.' + extension;
+}
+
+function isTextFile(name, type = '') {
+  return /\.txt$/i.test(String(name)) || type === 'text/plain';
+}
+
+/* ---------- map (Web Mercator, 256 px tiles) ---------- */
+
+const TILE_SIZE = 256;
+const MAX_ZOOM = 19;
+
+const TILE_SOURCES = Object.freeze([
+  // Esri works for pages opened from disk (no Referer); OpenStreetMap needs a Referer and is the fallback.
+  { name: 'Esri World Street Map', attribution: 'Tiles © Esri', url: (z, x, y) => 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/' + z + '/' + y + '/' + x },
+  { name: 'OpenStreetMap', attribution: '© OpenStreetMap contributors', url: (z, x, y) => 'https://tile.openstreetmap.org/' + z + '/' + x + '/' + y + '.png' }
+]);
+
+/** World pixel position of a latitude/longitude at a zoom level. */
+function project(lat, lng, zoom) {
+  const scale = TILE_SIZE * 2 ** zoom;
+  const sin = Math.min(Math.max(Math.sin(lat * DEG), -0.9999), 0.9999);
+  return { x: (lng + 180) / 360 * scale, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale };
+}
+
+function unproject(x, y, zoom) {
+  const scale = TILE_SIZE * 2 ** zoom;
+  const n = Math.PI - 2 * Math.PI * y / scale;
+  return { lat: Math.atan(Math.sinh(n)) / DEG, lng: x / scale * 360 - 180 };
+}
+
+/** Centre and the largest zoom (≤ maxZoom) that shows every point inside width × height minus padding. */
+function fitView(points, width, height, padding = 40, maxZoom = 17) {
+  if (!points.length) return { center: { lat: 51, lng: 10 }, zoom: 5 };
+  const lats = points.map((point) => point.lat);
+  const lngs = points.map((point) => point.lng);
+  const box = { north: Math.max(...lats), south: Math.min(...lats), east: Math.max(...lngs), west: Math.min(...lngs) };
+  let zoom = maxZoom;
+  for (; zoom > 1; zoom -= 1) {
+    const ne = project(box.north, box.east, zoom);
+    const sw = project(box.south, box.west, zoom);
+    if (ne.x - sw.x <= width - 2 * padding && sw.y - ne.y <= height - 2 * padding) break;
+  }
+  const ne = project(box.north, box.east, zoom);
+  const sw = project(box.south, box.west, zoom);
+  return { center: unproject((ne.x + sw.x) / 2, (ne.y + sw.y) / 2, zoom), zoom };
+}
+
+/** Tiles covering a viewport of width × height around `center` (wrapped in x, clipped in y). */
+function visibleTiles(center, zoom, width, height) {
+  const middle = project(center.lat, center.lng, zoom);
+  const left = middle.x - width / 2;
+  const top = middle.y - height / 2;
+  const count = 2 ** zoom;
+  const tiles = [];
+  for (let ty = Math.floor(top / TILE_SIZE); ty < Math.ceil((top + height) / TILE_SIZE); ty += 1) {
+    if (ty < 0 || ty >= count) continue;
+    for (let tx = Math.floor(left / TILE_SIZE); tx < Math.ceil((left + width) / TILE_SIZE); tx += 1) {
+      tiles.push({ z: zoom, x: ((tx % count) + count) % count, y: ty, left: tx * TILE_SIZE - left, top: ty * TILE_SIZE - top });
+    }
+  }
+  return tiles;
+}
+
+/* app.js — wires the DOM to core.js. Point IDs are inserted with textContent only. Coordinates are never stored. */
+
+const SETTINGS_KEY = 'surveyTools.coordinate-converter.settings';
+const MAX_PREVIEW_ROWS = 200;
+const MAX_LIST_ITEMS = 25;
+const MAX_IMPORT_SIZE = 5 * 1024 * 1024;
+
+const $ = (id) => {
+  const element = document.getElementById(id);
+  if (!element) throw new Error('Required element not found: ' + id);
+  return element;
+};
+
+const ui = Object.fromEntries([
+  'clearBtn', 'copyBtn', 'downloadKml', 'downloadTxt', 'dropZone', 'errorsBox', 'errorsList', 'errorsSummary', 'fileInput',
+  'formatHint', 'input', 'inputLabel', 'mapAttribution', 'mapFit', 'mapIntro', 'mapMarkers', 'mapTiles', 'mapToggle', 'mapView',
+  'previewBody', 'previewHead', 'resultSummary', 'resultSystem', 'sampleBtn', 'statErrors', 'statLines', 'statPoints',
+  'statWarnings', 'systemTag', 'target', 'targetField', 'warningsBox', 'warningsList', 'warningsSummary', 'workspace', 'zoomIn', 'zoomOut'
+].map((id) => [id, $(id)]));
+const tabs = [...document.querySelectorAll('.tab[data-mode]')];
+
+// Synthetic points only (public repository). SWEREF row S1 is Stockholm city centre (59.3293 N, 18.0686 E).
+const SAMPLES = {
+  gk: '# PointID Easting Northing Height\nA1 3500000.000 5500000.000 100.000\nA2 3500150.000 5500020.000 101.250\nA3 3500300.000 5500040.000 102.500\nB 7 3650000.000 5750000.000 85.000\nC1 4450000.000 5600000.000',
+  sweref: '# PointID Easting Northing Height\nS1 153905.093 6579354.449 0.000\nS2 150000.000 6600000.000 12.500\nS3 160000.000 6400000.000',
+  wgs: '# PointID Latitude Longitude\nW1 50.000000 9.000000\nW2 51.500000 10.250000\nW3 59.329300 18.068600'
+};
+const SYSTEM_TAGS = { gk: 'GK · Bessel / DHDN', sweref: 'SWEREF99 18 00 · EPSG:3011', wgs: 'WGS84 · degrees' };
+const INPUT_LABELS = { gk: 'PointID Easting Northing [Height]', sweref: 'PointID Easting Northing [Height]', wgs: 'PointID Latitude Longitude' };
+const PLACEHOLDERS = { gk: 'A1 3500000.000 5500000.000 100.000', sweref: 'S1 150000.000 6600000.000 10.000', wgs: 'W1 50.000000 9.000000' };
+
+const state = {
+  mode: 'gk',
+  target: 'gk',
+  texts: { gk: '', sweref: '', wgs: '' },     // input per direction, kept only in memory
+  sources: { gk: null, sweref: null, wgs: null }, // imported file name per direction
+  result: { rows: [], errors: [], warnings: [] },
+  dataLines: 0,
+  map: { on: false, center: { lat: 51, lng: 10 }, zoom: 5, source: 0, failed: 0, fitted: false }
+};
+
+const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's');
+const targetName = () => (state.mode === 'wgs' ? (state.target === 'gk' ? 'GK' : 'SWEREF99 18 00') : 'WGS84');
+
+/* ---------- settings ---------- */
+
+function loadSettings() {
+  const saved = storageGet(SETTINGS_KEY, {});
+  if (saved && MODES[saved.mode]) state.mode = saved.mode;
+  if (saved?.target === 'gk' || saved?.target === 'sweref') state.target = saved.target;
+}
+const saveSettings = () => storageSet(SETTINGS_KEY, { mode: state.mode, target: state.target });
+
+/* ---------- direction ---------- */
+
+function setMode(mode, focus = false) {
+  state.texts[state.mode] = ui.input.value;
+  state.mode = mode;
+  tabs.forEach((tab) => {
+    const selected = tab.dataset.mode === mode;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    if (selected) {
+      ui.workspace.setAttribute('aria-labelledby', tab.id);
+      if (focus) tab.focus();
+    }
+  });
+  ui.input.value = state.texts[mode];
+  ui.inputLabel.textContent = INPUT_LABELS[mode];
+  ui.input.placeholder = PLACEHOLDERS[mode];
+  ui.systemTag.textContent = SYSTEM_TAGS[mode];
+  ui.targetField.hidden = mode !== 'wgs';
+  ui.target.value = state.target;
+  ui.formatHint.textContent = mode === 'wgs'
+    ? 'One point per line, decimal degrees (latitude first). Separators: space, tab, ; or |. Lines starting with # or // are comments.'
+    : 'One point per line. Height is optional (0.000 when missing). Separators: space, tab, ; or |. Lines starting with # or // are comments.';
+  saveSettings();
+  convert();
+}
+
+tabs.forEach((tab) => tab.addEventListener('click', () => setMode(tab.dataset.mode)));
+document.querySelector('.tabs').addEventListener('keydown', (event) => {
+  const index = tabs.findIndex((tab) => tab.dataset.mode === state.mode);
+  const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  setMode(tabs[(next + tabs.length) % tabs.length].dataset.mode, true);
+});
+
+/* ---------- conversion ---------- */
+
+function convert() {
+  const text = ui.input.value;
+  state.texts[state.mode] = text;
+  state.dataLines = text.split('\n').filter((line) => {
+    const trimmed = line.trim();
+    return trimmed && !trimmed.startsWith('#') && !trimmed.startsWith('//');
+  }).length;
+  state.result = convertText(text, state.mode, state.target);
+  render();
+}
+const convertSoon = debounce(convert, 200);
+
+function renderList(box, summary, list, title, items) {
+  list.textContent = '';
+  box.hidden = items.length === 0;
+  if (!items.length) return;
+  summary.textContent = title;
+  items.slice(0, MAX_LIST_ITEMS).forEach((item) => list.append(createNode('li', '', item)));
+  if (items.length > MAX_LIST_ITEMS) list.append(createNode('li', '', '… and ' + (items.length - MAX_LIST_ITEMS) + ' more'));
+}
+
+function columns() {
+  if (state.mode === 'wgs') {
+    const system = state.target === 'gk' ? 'GK' : 'SWEREF99';
+    return [['Line', ''], ['PointID', 'h-point'], ['Latitude', 'h-y'], ['Longitude', 'h-x'], ['Easting ' + system, 'h-x'], ['Northing ' + system, 'h-y'], ['', '']];
+  }
+  const system = state.mode === 'gk' ? 'GK' : 'SWEREF99';
+  return [['Line', ''], ['PointID', 'h-point'], ['Easting ' + system, 'h-x'], ['Northing ' + system, 'h-y'], ['Height', 'h-z'], ['Latitude', 'h-y'], ['Longitude', 'h-x'], ['', '']];
+}
+
+function mapsLink(row) {
+  const link = createNode('a', 'maps-link', 'Maps ↗');
+  link.href = 'https://www.google.com/maps?q=' + formatLatLng(row.lat) + ',' + formatLatLng(row.lng);
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.title = 'Open ' + row.pointId + ' in Google Maps (online)';
+  return link;
+}
+
+function renderPreview() {
+  const head = columns();
+  ui.previewHead.textContent = '';
+  head.forEach(([label, className]) => {
+    const th = createNode('th', className, label);
+    th.scope = 'col';
+    ui.previewHead.append(th);
+  });
+  ui.previewBody.textContent = '';
+  const { rows } = state.result;
+  const message = (text, className = 'empty') => {
+    const row = createNode('tr', className);
+    const cell = createNode('td', '', text);
+    cell.colSpan = head.length;
+    row.append(cell);
+    ui.previewBody.append(row);
+  };
+  if (!rows.length) {
+    message(state.dataLines ? 'No valid point yet. See the problems in step 02.' : 'Waiting for points…');
+    return;
+  }
+  rows.slice(0, MAX_PREVIEW_ROWS).forEach((row) => {
+    const tr = createNode('tr');
+    const cells = state.mode === 'wgs'
+      ? [row.line, row.pointId, formatLatLng(row.lat), formatLatLng(row.lng), formatMetres(row.easting), formatMetres(row.northing)]
+      : [row.line, row.pointId, formatMetres(row.easting), formatMetres(row.northing), formatMetres(row.height), formatLatLng(row.lat), formatLatLng(row.lng)];
+    cells.forEach((value) => tr.append(createNode('td', '', String(value))));
+    const linkCell = createNode('td');
+    linkCell.append(mapsLink(row));
+    tr.append(linkCell);
+    ui.previewBody.append(tr);
+  });
+  if (rows.length > MAX_PREVIEW_ROWS) message('… ' + (rows.length - MAX_PREVIEW_ROWS) + ' more row(s) in the download', 'more');
+}
+
+function render() {
+  const { rows, errors, warnings } = state.result;
+  ui.statPoints.textContent = String(rows.length);
+  ui.statLines.textContent = String(state.dataLines);
+  ui.statErrors.textContent = String(errors.length);
+  ui.statErrors.classList.toggle('err', errors.length > 0);
+  ui.statWarnings.textContent = String(warnings.length);
+  ui.statWarnings.classList.toggle('warn', warnings.length > 0);
+  ui.resultSystem.textContent = '→ ' + targetName();
+  renderList(ui.errorsBox, ui.errorsSummary, ui.errorsList, plural(errors.length, 'line') + ' not converted', errors);
+  renderList(ui.warningsBox, ui.warningsSummary, ui.warningsList, plural(warnings.length, 'note'), warnings);
+  const ready = rows.length > 0;
+  ui.downloadTxt.disabled = !ready;
+  ui.copyBtn.disabled = !ready;
+  ui.downloadKml.disabled = !ready;
+  ui.clearBtn.disabled = !ui.input.value;
+  ui.input.setAttribute('aria-invalid', String(errors.length > 0 && rows.length === 0));
+  ui.resultSummary.textContent = ready ? plural(rows.length, 'point') + ' → ' + targetName() : 'Nothing converted yet.';
+  renderPreview();
+  state.map.fitted = false;
+  if (state.map.on) {
+    if (ready) fitMap();
+    renderMap();
+  }
+  announce();
+}
+
+function announce() {
+  const { rows, errors, warnings } = state.result;
+  if (!state.dataLines) return setStatus('Paste points, import a TXT file or load the sample.', 'info');
+  if (!rows.length) return setStatus('No line could be converted: ' + errors[0], 'error');
+  const parts = [plural(rows.length, 'point') + ' converted to ' + targetName()];
+  if (errors.length) parts.push(plural(errors.length, 'line') + ' skipped');
+  if (warnings.length) parts.push(plural(warnings.length, 'note'));
+  setStatus(parts.join(' · ') + '.', errors.length ? 'error' : warnings.length ? 'warning' : 'success');
+}
+
+ui.input.addEventListener('input', () => {
+  state.sources[state.mode] = null;
+  ui.clearBtn.disabled = !ui.input.value;
+  convertSoon();
+});
+ui.target.addEventListener('change', () => {
+  state.target = ui.target.value;
+  saveSettings();
+  convert();
+});
+ui.sampleBtn.addEventListener('click', () => {
+  ui.input.value = SAMPLES[state.mode];
+  state.sources[state.mode] = null;
+  convert();
+});
+ui.clearBtn.addEventListener('click', () => {
+  ui.input.value = '';
+  state.sources[state.mode] = null;
+  convert();
+  setStatus('Cleared. Nothing was stored.', 'info');
+  ui.input.focus();
+});
+
+/* ---------- import ---------- */
+
+async function importFile(files) {
+  const file = files[0];
+  if (!isTextFile(file.name, file.type)) return setStatus('“' + file.name + '” is not a .txt file.', 'error');
+  if (file.size > MAX_IMPORT_SIZE) return setStatus('“' + file.name + '” is larger than the 5 MB limit.', 'error');
+  try {
+    const { text, summary } = normalizeImport(await file.text(), state.mode);
+    if (!summary.imported) {
+      setStatus('“' + file.name + '” has no line that reads as ' + INPUT_LABELS[state.mode] + '.', 'error');
+      return;
+    }
+    ui.input.value = text;
+    convert();
+    state.sources[state.mode] = file.name;
+    const removed = [];
+    if (summary.comments) removed.push(plural(summary.comments, 'comment line'));
+    if (summary.invalid) removed.push(plural(summary.invalid, 'unreadable line'));
+    if (summary.extraFields) removed.push(plural(summary.extraFields, 'extra field'));
+    const message = file.name + ': ' + plural(summary.imported, 'point') + ' imported' + (removed.length ? ' · removed ' + removed.join(', ') : '') +
+      (summary.defaultedHeights ? ' · ' + plural(summary.defaultedHeights, 'height') + ' set to 0.000' : '') + '.';
+    setStatus(message, summary.invalid || state.result.errors.length ? 'warning' : 'success');
+  } catch (error) {
+    setStatus('Could not read “' + file.name + '”: ' + error.message, 'error');
+  }
+}
+bindDropZone(ui.dropZone, ui.fileInput, importFile);
+
+/* ---------- export ---------- */
+
+function fileName(extension) {
+  const suffix = state.mode === 'wgs' ? (state.target === 'gk' ? 'gk' : 'sweref99') : 'wgs84';
+  const from = { gk: 'gk', sweref: 'sweref99', wgs: 'wgs84' }[state.mode];
+  return outputName(state.sources[state.mode], suffix, from + '_to_' + suffix, extension);
+}
+
+ui.downloadTxt.addEventListener('click', () => {
+  const name = fileName('txt');
+  downloadText(formatTxt(state.result.rows, state.mode, state.target), name);
+  setStatus('Download started: ' + name + ' (' + plural(state.result.rows.length, 'point') + ').', 'success');
+});
+ui.copyBtn.addEventListener('click', async () => {
+  const ok = await copyText(formatTxt(state.result.rows, state.mode, state.target));
+  setStatus(ok ? 'Copied ' + plural(state.result.rows.length, 'point') + ' (tab-separated, with header).' : 'Copy failed: the browser blocked the clipboard.', ok ? 'success' : 'error');
+});
+ui.downloadKml.addEventListener('click', () => {
+  const name = fileName('kml');
+  downloadText(formatKml(state.result.rows, name.replace(/\.kml$/, '')), name, 'application/vnd.google-earth.kml+xml');
+  setStatus('Download started: ' + name + ' (' + plural(state.result.rows.length, 'placemark') + ').', 'success');
+});
+
+/* ---------- map (online, only after Load map) ---------- */
+
+function mapSize() {
+  return { width: ui.mapView.clientWidth || 800, height: ui.mapView.clientHeight || 420 };
+}
+
+function fitMap() {
+  const { width, height } = mapSize();
+  const view = fitView(state.result.rows, width, height);
+  state.map.center = view.center;
+  state.map.zoom = view.zoom;
+  state.map.fitted = true;
+}
+
+function renderMap() {
+  if (!state.map.on) return;
+  const { width, height } = mapSize();
+  const { center, zoom } = state.map;
+  const source = TILE_SOURCES[state.map.source];
+  ui.mapAttribution.textContent = source.attribution + (state.map.failed ? ' · some tiles could not be loaded' : '');
+
+  const existing = new Map([...ui.mapTiles.children].map((img) => [img.dataset.key, img]));
+  const keep = new Set();
+  for (const tile of visibleTiles(center, zoom, width, height)) {
+    const key = state.map.source + '/' + tile.z + '/' + tile.x + '/' + tile.y + '@' + Math.round(tile.left) + ',' + Math.round(tile.top);
+    keep.add(key);
+    if (existing.has(key)) continue;
+    const img = createNode('img', 'map-tile');
+    img.dataset.key = key;
+    img.alt = '';
+    img.draggable = false;
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+    img.style.left = Math.round(tile.left) + 'px';
+    img.style.top = Math.round(tile.top) + 'px';
+    img.addEventListener('error', onTileError, { once: true });
+    img.src = source.url(tile.z, tile.x, tile.y);
+    ui.mapTiles.append(img);
+  }
+  existing.forEach((img, key) => {
+    if (!keep.has(key)) img.remove();
+  });
+
+  ui.mapMarkers.textContent = '';
+  const middle = project(center.lat, center.lng, zoom);
+  for (const row of state.result.rows) {
+    const point = project(row.lat, row.lng, zoom);
+    const left = point.x - middle.x + width / 2;
+    const top = point.y - middle.y + height / 2;
+    if (left < -20 || top < -20 || left > width + 20 || top > height + 20) continue;
+    const marker = createNode('span', 'map-marker');
+    marker.setAttribute('role', 'listitem');
+    marker.style.left = left + 'px';
+    marker.style.top = top + 'px';
+    marker.title = row.pointId + ' · ' + formatLatLng(row.lat) + ', ' + formatLatLng(row.lng);
+    marker.append(createNode('span', 'map-label', row.pointId));
+    ui.mapMarkers.append(marker);
+  }
+}
+
+function onTileError() {
+  state.map.failed += 1;
+  // Esri first (it serves pages opened from disk); after repeated failures fall back to OpenStreetMap once.
+  if (state.map.source === 0 && state.map.failed >= 4) {
+    state.map.source = 1;
+    state.map.failed = 0;
+    ui.mapTiles.textContent = '';
+    renderMap();
+    return;
+  }
+  if (state.map.source === 1 && state.map.failed === 4) {
+    setStatus('Map tiles could not be loaded (offline?). Conversion, TXT and KML are not affected.', 'warning');
+  }
+  ui.mapAttribution.textContent = TILE_SOURCES[state.map.source].attribution + ' · some tiles could not be loaded';
+}
+
+const renderMapSoon = debounce(renderMap, 16);
+
+function setZoom(zoom, anchor) {
+  const next = Math.min(MAX_ZOOM, Math.max(2, zoom));
+  if (next === state.map.zoom) return;
+  if (anchor) {
+    // Keep the map point under the cursor in place.
+    const { width, height } = mapSize();
+    const middle = project(state.map.center.lat, state.map.center.lng, state.map.zoom);
+    const world = { x: middle.x + anchor.x - width / 2, y: middle.y + anchor.y - height / 2 };
+    const geo = unproject(world.x, world.y, state.map.zoom);
+    const after = project(geo.lat, geo.lng, next);
+    state.map.center = unproject(after.x - anchor.x + width / 2, after.y - anchor.y + height / 2, next);
+  }
+  state.map.zoom = next;
+  ui.mapTiles.textContent = '';
+  renderMap();
+}
+
+ui.mapToggle.addEventListener('click', () => {
+  state.map.on = !state.map.on;
+  ui.mapView.hidden = !state.map.on;
+  ui.mapFit.hidden = !state.map.on;
+  ui.mapIntro.hidden = state.map.on;
+  ui.mapToggle.textContent = state.map.on ? 'Hide map' : 'Load map';
+  ui.mapToggle.setAttribute('aria-pressed', String(state.map.on));
+  ui.mapTiles.textContent = '';
+  if (state.map.on) {
+    if (state.result.rows.length && !state.map.fitted) fitMap();
+    renderMap();
+  }
+});
+ui.mapFit.addEventListener('click', () => {
+  if (!state.result.rows.length) return;
+  fitMap();
+  ui.mapTiles.textContent = '';
+  renderMap();
+});
+ui.zoomIn.addEventListener('click', () => setZoom(state.map.zoom + 1));
+ui.zoomOut.addEventListener('click', () => setZoom(state.map.zoom - 1));
+ui.mapView.addEventListener('wheel', (event) => {
+  event.preventDefault();
+  const box = ui.mapView.getBoundingClientRect();
+  setZoom(state.map.zoom + (event.deltaY < 0 ? 1 : -1), { x: event.clientX - box.left, y: event.clientY - box.top });
+}, { passive: false });
+
+let drag = null;
+ui.mapView.addEventListener('pointerdown', (event) => {
+  if (event.target.closest('button')) return;
+  drag = { x: event.clientX, y: event.clientY, start: project(state.map.center.lat, state.map.center.lng, state.map.zoom) };
+  ui.mapView.setPointerCapture(event.pointerId);
+  ui.mapView.classList.add('dragging');
+});
+ui.mapView.addEventListener('pointermove', (event) => {
+  if (!drag) return;
+  const scale = 256 * 2 ** state.map.zoom;
+  const x = drag.start.x - (event.clientX - drag.x);
+  const y = Math.min(Math.max(drag.start.y - (event.clientY - drag.y), 0), scale);
+  state.map.center = unproject(x, y, state.map.zoom);
+  renderMapSoon();
+});
+const endDrag = () => {
+  drag = null;
+  ui.mapView.classList.remove('dragging');
+};
+ui.mapView.addEventListener('pointerup', endDrag);
+ui.mapView.addEventListener('pointercancel', endDrag);
+window.addEventListener('resize', debounce(() => {
+  if (!state.map.on) return;
+  ui.mapTiles.textContent = '';
+  renderMap();
+}, 150));
+
+/* ---------- start ---------- */
+initTheme();
+loadSettings();
+setMode(state.mode);
+ui.dropZone.setAttribute('aria-busy', 'false');
+</script>
+</body>
+</html>

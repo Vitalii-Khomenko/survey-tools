@@ -1,0 +1,2213 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="base-uri 'none'; connect-src 'none'; default-src 'none'; form-action 'none'; img-src 'self' data: blob:; object-src 'none'; script-src 'sha256-uXM/J0FhEAwR7JZn1HdjvPeYhFvng2IeU2dPDr7iYZc='; style-src 'sha256-I3/nvxojhv/TC8eKtlc3tEPKUcYxQtgtmhGEmIQ+x9o='; worker-src 'none'">
+  <meta name="description" content="Offline IPKT renamer: field Point IDs to MQ names, with gap, bridge and EX handling.">
+  <title>IPKT → MQ · Group path renamer</title>
+  <style>/* Technical UI — shared tokens and components (DESIGN_SYSTEM.md §2–§4).
+   The build puts this file before each tool's src/styles.css, which holds only tool-specific rules. */
+:root {
+  --bg: #f4f6f9;
+  --grid-line: rgb(15 23 42 / 5%);
+  --panel: #ffffff;
+  --panel-2: #f1f4f8;
+  --border: #d5dce6;
+  --border-strong: #b4c0d0;
+  --text: #0f172a;
+  --muted: #5b6b80;
+  --accent: #0891b2;
+  --accent-strong: #0e7490;
+  --accent-soft: rgb(8 145 178 / 10%);
+  --on-accent: #ffffff;
+  --ok: #059669;
+  --warn: #b45309;
+  --err: #dc2626;
+  --c-p: #7c3aed;
+  --c-x: #0891b2;
+  --c-y: #059669;
+  --c-z: #d97706;
+  --shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 8px 24px rgb(15 23 42 / 6%);
+  --mono: ui-monospace, "JetBrains Mono", "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 10px;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #07090d;
+  --grid-line: rgb(148 163 184 / 5%);
+  --panel: #0d1117;
+  --panel-2: #131a23;
+  --border: #1f2935;
+  --border-strong: #2e3b4b;
+  --text: #e6edf3;
+  --muted: #8b98a9;
+  --accent: #22d3ee;
+  --accent-strong: #67e8f9;
+  --accent-soft: rgb(34 211 238 / 10%);
+  --on-accent: #041016;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --err: #f87171;
+  --c-p: #a78bfa;
+  --c-x: #22d3ee;
+  --c-y: #34d399;
+  --c-z: #fbbf24;
+  --shadow: 0 0 0 1px rgb(255 255 255 / 2%), 0 12px 32px rgb(0 0 0 / 40%);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--bg); }
+
+body {
+  min-width: 320px;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+svg { display: block; }
+code { font-family: var(--mono); font-size: 0.9em; padding: 0.05em 0.35em; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--border); }
+a { color: var(--accent); }
+
+.shell {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+}
+
+/* ---------- top bar ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 8px 0 20px;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 22px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+h1 { margin: 0; font-family: var(--mono); font-size: 1.25rem; font-weight: 700; letter-spacing: 0.02em; }
+h1 .arrow { color: var(--accent); }
+.brand-sub { margin: 0; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.12em; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+
+/* ---------- status line ---------- */
+.status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  min-height: 42px;
+}
+.status::before { content: ">"; color: var(--accent); font-weight: 700; }
+.status[data-status="success"] { border-left-color: var(--ok); }
+.status[data-status="success"]::before { content: "✓"; color: var(--ok); }
+.status[data-status="warning"] { border-left-color: var(--warn); }
+.status[data-status="warning"]::before { content: "!"; color: var(--warn); }
+.status[data-status="error"] { border-left-color: var(--err); }
+.status[data-status="error"]::before { content: "✕"; color: var(--err); }
+
+/* ---------- layout ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 16px;
+}
+.panel-wide { grid-column: 1 / -1; }
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.panel-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.panel-head h2 { margin: 0; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.01em; }
+.push { margin-left: auto; }
+.step {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+}
+.helper, .muted { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.label {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+
+/* ---------- drop zone ---------- */
+.drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 170px;
+  padding: 24px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 50% 0%, var(--accent-soft), transparent 70%),
+    var(--panel-2);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, transform 0.15s;
+}
+.drop-zone:hover:not(:disabled), .drop-zone.drag-over { border-color: var(--accent); }
+.drop-zone.drag-over { transform: scale(1.01); background-color: var(--accent-soft); }
+.drop-zone.has-file { min-height: 110px; border-style: solid; }
+.drop-zone:disabled { cursor: wait; opacity: 0.6; }
+.drop-icon { font-size: 1.8rem; color: var(--accent); line-height: 1; }
+.drop-title { font-weight: 600; }
+.drop-hint { color: var(--muted); font-size: 0.82rem; font-family: var(--mono); }
+
+.file-info {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--border);
+}
+.file-info div:first-child { grid-column: 1 / -1; }
+.file-info div { padding: 8px 12px; background: var(--panel-2); min-width: 0; }
+.file-info dt { font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.file-info dd { margin: 0; font-family: var(--mono); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.file-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
+.file-list li {
+  display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 32px;
+  padding: 4px 4px 4px 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--panel-2); font-family: var(--mono); font-size: 0.78rem;
+}
+.file-list .name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-list .meta { color: var(--muted); white-space: nowrap; }
+.file-list .meta.warn { color: var(--warn); }
+
+/* ---------- fields ---------- */
+.options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; color: var(--muted); font-weight: 500; min-width: 0; }
+.field.inline { max-width: 320px; }
+.field.grow { flex: 1 1 220px; }
+
+input, select, textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+textarea { display: block; resize: vertical; font-size: 0.82rem; line-height: 1.45; }
+input:hover, select:hover, textarea:hover { border-color: var(--muted); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--err); }
+input[type="checkbox"] { width: 18px; min-height: 18px; height: 18px; padding: 0; accent-color: var(--accent); flex: none; cursor: pointer; }
+select:disabled, input:disabled, textarea:disabled { opacity: 0.5; cursor: not-allowed; }
+.check { display: flex; align-items: center; gap: 8px; align-self: end; min-height: 40px; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
+.check:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+
+.tag {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #fff;
+}
+.tag-p { background: var(--c-p); }
+.tag-x { background: var(--c-x); color: var(--on-accent); }
+.tag-y { background: var(--c-y); color: var(--on-accent); }
+.tag-z { background: var(--c-z); color: #1a1000; }
+
+/* ---------- buttons ---------- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.button.primary:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); box-shadow: 0 0 16px var(--accent-soft); }
+.button.ghost { background: transparent; }
+.button.danger:hover:not(:disabled) { border-color: var(--err); color: var(--err); }
+.button.small { min-height: 32px; padding: 4px 12px; font-size: 0.8rem; }
+.button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+:is(button, a, .drop-zone, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.output-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+
+/* ---------- tabs ---------- */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
+.tab {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px;
+  border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted);
+  font-weight: 600; font-size: 0.88rem; cursor: pointer; transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.tab .step { background: transparent; color: inherit; padding: 0; }
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--text); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.tab[aria-selected="true"] .step { color: var(--accent); }
+
+/* ---------- stats & progress ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+.stat-value { font-family: var(--mono); font-size: 1.6rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat.key .stat-value { color: var(--accent); }
+.stat.key { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.stat-value.warn { color: var(--warn); }
+.stat-value.err { color: var(--err); }
+.stat-label { font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+
+.progress {
+  width: 100%;
+  height: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--panel-2);
+  overflow: hidden;
+  appearance: none;
+}
+.progress::-webkit-progress-bar { background: var(--panel-2); }
+.progress::-webkit-progress-value { background: var(--accent); transition: width 0.2s; }
+.progress::-moz-progress-bar { background: var(--accent); }
+
+/* ---------- issues ---------- */
+.issues { border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--border)); border-radius: 8px; background: color-mix(in srgb, var(--warn) 6%, var(--panel)); }
+.issues summary { padding: 8px 12px; cursor: pointer; font-family: var(--mono); font-size: 0.82rem; color: var(--warn); }
+.issues summary::marker { color: var(--warn); }
+.issues ul { margin: 0; padding: 0 12px 10px 32px; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); max-height: 160px; overflow: auto; overflow-wrap: anywhere; }
+.issues.error { border-color: color-mix(in srgb, var(--err) 45%, var(--border)); background: color-mix(in srgb, var(--err) 6%, var(--panel)); }
+.issues.error summary, .issues.error summary::marker { color: var(--err); }
+
+/* ---------- preview table ---------- */
+.preview-wrap { display: flex; flex-direction: column; gap: 8px; }
+.preview-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.table-scroll { max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.preview { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.preview th {
+  position: sticky;
+  top: 0;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.preview th.h-point { color: var(--c-p); }
+.preview th.h-x { color: var(--c-x); }
+.preview th.h-y { color: var(--c-y); }
+.preview th.h-z { color: var(--c-z); }
+.preview td { padding: 5px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.preview td:first-child { color: var(--muted); width: 1%; text-align: right; }
+.preview tbody tr:hover td { background: var(--accent-soft); }
+.preview tr.empty td { padding: 28px; text-align: center; color: var(--muted); }
+.preview tr.more td { text-align: center; color: var(--muted); font-style: italic; }
+.preview tr.flagged td:nth-child(n+2) { color: var(--warn); }
+
+/* ---------- empty state ---------- */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 36px 16px; text-align: center;
+  border: 1px dashed var(--border); border-radius: 8px; background: var(--panel-2); color: var(--muted);
+}
+.empty-state p { margin: 0; }
+.empty-icon { font-size: 2rem; color: var(--accent); line-height: 1; }
+
+/* ---------- footer ---------- */
+.footer { padding: 20px 0 0; text-align: center; color: var(--muted); font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.04em; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+[hidden] { display: none !important; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .shell { padding-left: 12px; padding-right: 12px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats .stat.key { grid-column: 1 / -1; order: -1; }
+  .stat-value { font-size: 1.3rem; }
+  .actions .button { flex: 1 1 auto; }
+  .chips { flex: 1 1 100%; }
+  .chips .button { flex: 1 1 0; }
+  .output-controls .actions { flex: 1 1 100%; }
+  .topbar-right { width: 100%; justify-content: space-between; }
+  .brand-sub { display: none; }
+  .tab { flex: 1 1 auto; justify-content: center; padding: 6px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* IPKT renamer — tool-specific rules. Tokens and shared components: shared/ui.css. */
+:root {
+  /* project data roles (DESIGN_SYSTEM.md §2) */
+  --c-g: #0891b2;     /* rail path G */
+  --c-pp: #7c3aed;    /* prism path P */
+  --c-q: #d97706;     /* quadro Q / QL */
+  --c-ex: #db2777;    /* EX points */
+  --c-final: #059669; /* final MQ name */
+}
+:root[data-theme="dark"] {
+  --c-g: #22d3ee;
+  --c-pp: #a78bfa;
+  --c-q: #fbbf24;
+  --c-ex: #f472b6;
+  --c-final: #34d399;
+}
+
+.format-hint code { color: var(--accent); }
+
+.tag-g { background: var(--c-g); color: var(--on-accent); }
+.tag-pp { background: var(--c-pp); }
+.tag-q { background: var(--c-q); color: #1a1000; }
+.tag-ex { background: var(--c-ex); }
+
+.type-guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--border); }
+.type-guide div { padding: 8px 12px; background: var(--panel-2); min-width: 0; }
+.type-guide dt { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 600; }
+.type-guide dd { margin: 2px 0 0; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+
+/* ---------- group cards (step 03) ---------- */
+.group-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 10px; }
+.group-card {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px;
+  border: 1px solid var(--border); border-left: 3px solid var(--c-type, var(--border-strong)); border-radius: 8px; background: var(--panel-2);
+}
+.group-card[data-type="G"] { --c-type: var(--c-g); }
+.group-card[data-type="P"] { --c-type: var(--c-pp); }
+.group-card[data-type="Q"], .group-card[data-type="QL"] { --c-type: var(--c-q); }
+.group-card[data-type="EX"] { --c-type: var(--c-ex); }
+.group-card.off { opacity: 0.55; }
+.group-card.invalid { border-color: color-mix(in srgb, var(--err) 55%, var(--border)); }
+.group-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.group-head .check { align-self: auto; min-height: 32px; }
+.g-name { font-family: var(--mono); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.g-meta { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.g-preview { margin-left: auto; font-family: var(--mono); font-size: 0.78rem; color: var(--c-final); overflow-wrap: anywhere; }
+.group-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.group-fields .field-toggle { align-self: auto; min-height: 0; gap: 6px; font-size: 0.74rem; font-weight: 500; white-space: nowrap; overflow: hidden; }
+.group-fields .field-toggle input { width: 14px; height: 14px; min-height: 14px; }
+.group-fields .field { font-size: 0.74rem; }
+.group-fields input, .group-fields select { min-height: 36px; padding: 6px 8px; font-size: 0.85rem; }
+.group-note { margin: 0; font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- MQ line (step 04) ---------- */
+.schematic { display: flex; flex-direction: column; gap: 12px; }
+.schematic-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.schematic-title { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.78rem; }
+.schematic-title .muted { font-size: 0.75rem; }
+.mq-line { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0 8px; }
+.mq-node {
+  flex: none; padding: 3px 6px; border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border)); border-radius: 4px;
+  background: var(--accent-soft); color: var(--text); font-family: var(--mono); font-size: 0.7rem; font-style: normal; white-space: nowrap;
+}
+.mq-node.missing { border-style: dashed; border-color: var(--border-strong); background: transparent; color: var(--muted); }
+.mq-node.bridge { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.mq-node.mini { display: inline-block; width: 14px; height: 10px; padding: 0; }
+
+/* ---------- preview ---------- */
+.preview th.h-final, .preview td.c-final { color: var(--c-final); }
+.preview td.c-source { color: var(--c-p); }
+.preview td.corrected { color: var(--c-z); }
+
+@media (max-width: 520px) {
+  .group-list { grid-template-columns: 1fr; }
+  .type-guide { grid-template-columns: 1fr; }
+  .group-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g-preview { margin-left: 0; flex-basis: 100%; }
+  .legend { margin-left: 0; flex-basis: 100%; }
+}
+</style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◈</span>
+        <div>
+          <h1>IPKT <span class="arrow" aria-hidden="true">→</span> MQ</h1>
+          <p class="brand-sub">Group path renamer</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="badge" title="All processing happens in your browser. Nothing is uploaded.">
+          <span class="dot ok" aria-hidden="true"></span>Offline · local only
+        </span>
+        <button id="themeToggle" class="button ghost small" type="button" aria-pressed="true">Light mode</button>
+      </div>
+    </header>
+
+    <p id="status" class="status" role="status" aria-live="polite" data-status="info">Drop an .ipkt file to begin.</p>
+
+    <main class="layout">
+      <!-- STEP 01 -->
+      <section class="panel" aria-labelledby="stepSource">
+        <header class="panel-head">
+          <span class="step">01</span>
+          <h2 id="stepSource">Source file</h2>
+          <button id="clearBtn" class="button danger small push" type="button" disabled>Clear</button>
+        </header>
+        <input id="fileInput" class="visually-hidden" type="file" accept=".ipkt">
+        <button id="dropZone" class="drop-zone" type="button" aria-describedby="dropHint">
+          <span class="drop-icon" aria-hidden="true">⇪</span>
+          <span class="drop-title">Drop an .ipkt file here</span>
+          <span id="dropHint" class="drop-hint">or click to browse · one file · 10 MB</span>
+        </button>
+        <dl id="fileInfo" class="file-info" hidden>
+          <div><dt>File</dt><dd id="infoName">—</dd></div>
+          <div><dt>Size</dt><dd id="infoSize">—</dd></div>
+          <div><dt>YXZ lines</dt><dd id="infoLines">—</dd></div>
+        </dl>
+        <label class="field inline" for="tolerance">Duplicate tolerance, m (Y and X each)
+          <input id="tolerance" type="text" inputmode="decimal" value="0.1" spellcheck="false" autocomplete="off">
+        </label>
+      </section>
+
+      <!-- STEP 02 -->
+      <section class="panel" aria-labelledby="stepDefaults">
+        <header class="panel-head">
+          <span class="step">02</span>
+          <h2 id="stepDefaults">Project prefix</h2>
+        </header>
+        <div class="output-controls">
+          <label class="field grow" for="defaultPrefix">Final prefix for every group
+            <input id="defaultPrefix" type="text" maxlength="20" placeholder="e.g. 3560" spellcheck="false" autocomplete="off">
+          </label>
+          <button id="applyPrefix" class="button" type="button" disabled>Apply to all groups</button>
+        </div>
+        <p class="helper">Final names: <code>&lt;prefix&gt;.MQ08.3</code> for paths, <code>&lt;prefix&gt;.MQ12-2</code> for EX points. Letters, digits, <code>.</code> <code>_</code> <code>-</code>.</p>
+        <dl class="type-guide">
+          <div><dt><span class="tag tag-g">G</span> Rail path</dt><dd>2 per MQ · suffix 3, 4</dd></div>
+          <div><dt><span class="tag tag-pp">P</span> Prism path</dt><dd>2 per MQ · suffix 1, 2</dd></div>
+          <div><dt><span class="tag tag-q">Q</span> Quadro</dt><dd>4 per MQ · 3, 4, 1, 2 · −0.04 m on 3, 4</dd></div>
+          <div><dt><span class="tag tag-q">QL</span> Quadro line</dt><dd>4 per MQ · 1, 3, 4, 2 · −0.04 m on 1, 4</dd></div>
+        </dl>
+      </section>
+
+      <!-- STEP 03 -->
+      <section class="panel panel-wide" aria-labelledby="stepGroups">
+        <header class="panel-head">
+          <span class="step">03</span>
+          <h2 id="stepGroups">Source groups</h2>
+          <span id="groupSummary" class="muted"></span>
+        </header>
+        <p class="helper">A group is everything before the last <code>.&lt;index&gt;</code> of a Point ID (<code>101.7</code> → <code>101</code>). Groups ending in <code>.EX</code> are placed by coordinates next to the nearest P or G section.</p>
+        <div id="groupsEmpty" class="empty-state">
+          <span class="empty-icon" aria-hidden="true">⌗</span>
+          <p>No groups yet.</p>
+          <p class="helper">Load a file: every group gets a card with its type, path and MQ settings.</p>
+        </div>
+        <div id="groupList" class="group-list"></div>
+      </section>
+
+      <!-- STEP 04 -->
+      <section class="panel panel-wide" aria-labelledby="stepLine">
+        <header class="panel-head">
+          <span class="step">04</span>
+          <h2 id="stepLine">MQ line</h2>
+          <span class="legend push" aria-hidden="true">
+            <span><i class="mq-node mini"></i>measured</span>
+            <span><i class="mq-node mini missing"></i>missing</span>
+            <span><i class="mq-node mini bridge"></i>bridge</span>
+          </span>
+        </header>
+        <div id="lineEmpty" class="empty-state">
+          <span class="empty-icon" aria-hidden="true">⋯</span>
+          <p>The planned MQ line of every valid group appears here.</p>
+        </div>
+        <div id="schematic" class="schematic"></div>
+      </section>
+
+      <!-- STEP 05 -->
+      <section class="panel panel-wide" aria-labelledby="stepOutput">
+        <header class="panel-head">
+          <span class="step">05</span>
+          <h2 id="stepOutput">Output</h2>
+          <span class="format-hint push"><code>SOURCE → NORMALIZED → FINAL</code></span>
+        </header>
+
+        <div class="stats" aria-label="Rename summary">
+          <div class="stat"><span id="statRecords" class="stat-value">0</span><span class="stat-label">Renameable</span></div>
+          <div class="stat key"><span id="statRenamed" class="stat-value">0</span><span class="stat-label">Renamed</span></div>
+          <div class="stat"><span id="statGroups" class="stat-value">0</span><span class="stat-label">Groups</span></div>
+          <div class="stat"><span id="statGaps" class="stat-value">0</span><span class="stat-label">Reserved MQs</span></div>
+          <div class="stat"><span id="statBridges" class="stat-value">0</span><span class="stat-label">Bridges</span></div>
+          <div class="stat"><span id="statDuplicates" class="stat-value">0</span><span class="stat-label">Duplicates</span></div>
+        </div>
+
+        <details id="errorsBox" class="issues error" open hidden>
+          <summary id="errorsSummary">Problems</summary>
+          <ul id="errorsList"></ul>
+        </details>
+        <details id="warningsBox" class="issues" hidden>
+          <summary id="warningsSummary">Notes</summary>
+          <ul id="warningsList"></ul>
+        </details>
+        <details id="duplicatesBox" class="issues" hidden>
+          <summary id="duplicatesSummary">Duplicate coordinates</summary>
+          <ul id="duplicatesList"></ul>
+        </details>
+
+        <div class="actions">
+          <button id="downloadRenamed" class="button primary" type="button" disabled>Download renamed IPKT</button>
+          <button id="downloadNormalized" class="button" type="button" disabled>Normalized IPKT</button>
+          <button id="downloadReport" class="button" type="button" disabled>Rename report</button>
+          <button id="downloadDuplicates" class="button ghost" type="button" disabled>Duplicate report</button>
+        </div>
+
+        <div class="preview-wrap">
+          <div class="preview-head">
+            <span class="label">Preview</span>
+            <span id="resultSummary" class="muted">No file loaded yet.</span>
+          </div>
+          <div class="table-scroll">
+            <table class="preview" aria-describedby="resultSummary">
+              <thead>
+                <tr><th scope="col">Line</th><th scope="col" class="h-point">Source</th><th scope="col">Normalized</th><th scope="col" class="h-final">Final</th><th scope="col" class="h-z">H</th></tr>
+              </thead>
+              <tbody id="previewBody">
+                <tr class="empty"><td colspan="5">Waiting for input…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">survey-tools · ipkt-renamer v2.0.0 · Runs fully offline in your browser. No uploads, no tracking.</footer>
+  </div>
+  <script>// Shared DOM kit for every tool (DESIGN_SYSTEM.md §5). app.js imports from here; the build places this
+// file first in the page script. Names declared here are reserved in every tool.
+
+const THEME_KEY = 'surveyTools.theme';
+const DOWNLOAD_REVOKE_DELAY_MS = 30000;
+
+/** The status line: one sentence, type = info | success | warning | error. */
+function setStatus(message, type = 'info') {
+  const status = document.getElementById('status');
+  status.textContent = message;
+  status.dataset.status = type;
+}
+
+/* ---------- theme ---------- */
+
+function applyTheme(theme, persist = false) {
+  const isDark = theme === 'dark';
+  document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+  const toggle = document.getElementById('themeToggle');
+  if (toggle) {
+    toggle.textContent = isDark ? 'Light mode' : 'Dark mode';
+    toggle.setAttribute('aria-pressed', String(isDark));
+  }
+  if (persist) storageSet(THEME_KEY, isDark ? 'dark' : 'light');
+}
+
+/** Stored choice first, then prefers-color-scheme; dark when neither says otherwise. */
+function initTheme() {
+  const stored = storageGet(THEME_KEY, null);
+  const prefersLight = window.matchMedia?.('(prefers-color-scheme: light)').matches;
+  applyTheme(stored === 'dark' || stored === 'light' ? stored : prefersLight ? 'light' : 'dark');
+  document.getElementById('themeToggle')?.addEventListener('click', () => {
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+  });
+}
+
+/* ---------- storage (optional: private mode or blocked storage must not break the tool) ---------- */
+
+function storageGet(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function storageSet(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Persistence is a convenience only.
+  }
+}
+
+/* ---------- files out ---------- */
+
+function downloadBlob(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Revoke late: slow mobile browsers start the download after click() returns.
+  setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_REVOKE_DELAY_MS);
+}
+
+function downloadText(text, fileName, type = 'text/plain;charset=utf-8') {
+  downloadBlob(new Blob([text], { type }), fileName);
+}
+
+/** Clipboard API where allowed (secure context), otherwise a hidden-textarea copy. */
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // Permission denied: fall through to the selection copy.
+    }
+  }
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.className = 'visually-hidden';
+  document.body.append(area);
+  area.select();
+  const copied = document.execCommand('copy');
+  area.remove();
+  if (!copied) throw new Error('Clipboard copy is not available in this browser.');
+}
+
+/* ---------- files in ---------- */
+
+/** Wires a button.drop-zone and its hidden file input: click, keyboard, drag and drop. */
+function bindDropZone(zone, input, onFiles) {
+  zone.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    const files = [...input.files];
+    input.value = '';
+    if (files.length) onFiles(files);
+  });
+  const over = (event) => {
+    event.preventDefault();
+    zone.classList.add('drag-over');
+  };
+  zone.addEventListener('dragenter', over);
+  zone.addEventListener('dragover', over);
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    zone.classList.remove('drag-over');
+    const files = [...(event.dataTransfer?.files ?? [])];
+    if (files.length) onFiles(files);
+  });
+  // A file dropped beside the zone must not navigate away from the tool.
+  for (const type of ['dragover', 'drop']) {
+    window.addEventListener(type, (event) => {
+      if (!zone.contains(event.target)) event.preventDefault();
+    });
+  }
+}
+
+/* ---------- small helpers ---------- */
+
+/** Element with an optional class and text (text goes through textContent only). */
+function createNode(tag, className = '', text = '') {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== '') node.textContent = text;
+  return node;
+}
+
+function debounce(callback, delay) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => callback(...args), delay);
+  };
+}
+
+function formatBytes(size) {
+  if (size < 1024) return size + ' B';
+  if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+  return (size / 1024 / 1024).toFixed(2) + ' MB';
+}
+
+// core.js — IPKT renamer logic. Pure functions, no DOM; unit-tested in Node (tests/core.test.mjs).
+// The rules are described in TECHNICAL_SPECIFICATION.md (MQ planning, bridges, EX mapping, output).
+'use strict';
+
+const LIMITS = Object.freeze({ maxFileSize: 10 * 1024 * 1024, maxIndex: 998, maxPathNumber: 10, maxTolerance: 1 });
+const TYPES = Object.freeze(['G', 'P', 'Q', 'QL']);
+const TYPE_LABELS = Object.freeze({ G: 'Rail path', P: 'Prism path', Q: 'Quadro', QL: 'Quadro line' });
+const DEFAULTS = Object.freeze({
+  tolerance: 0.1, normalStep: 3, bridgeMinDistance: 9, bridgeApproachMax: 2.5, startMq: 1, heightOffset: -0.04
+});
+const COORDINATE_EPSILON = 1e-9;
+const SAFE_PREFIX = /^[A-Za-z0-9._-]+$/;
+const MARKER = [124, 89, 88, 90, 124];        // "|YXZ|"
+
+const pad2 = (value) => String(value).padStart(2, '0');
+const pad3 = (value) => String(value).padStart(3, '0');
+
+function isIpktFileName(name) {
+  return /\.ipkt$/i.test(String(name));
+}
+
+/* ---------- bytes ---------- */
+
+function bytesToAscii(bytes) {
+  let text = '';
+  for (let index = 0; index < bytes.length; index += 1) text += String.fromCharCode(bytes[index]);
+  return text;
+}
+
+function asciiBytes(text) {
+  const bytes = new Uint8Array(text.length);
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    if (code > 126 || code < 32) throw new Error('"' + text + '" contains a character that is not plain ASCII.');
+    bytes[index] = code;
+  }
+  return bytes;
+}
+
+function findMarker(bytes, start, end) {
+  outer: for (let index = start; index <= end - MARKER.length; index += 1) {
+    for (let offset = 0; offset < MARKER.length; offset += 1) {
+      if (bytes[index + offset] !== MARKER[offset]) continue outer;
+    }
+    return index;
+  }
+  return -1;
+}
+
+function findByte(bytes, value, start, end) {
+  for (let index = start; index < end; index += 1) if (bytes[index] === value) return index;
+  return -1;
+}
+
+function findLastByte(bytes, value, start, end) {
+  for (let index = end - 1; index >= start; index -= 1) if (bytes[index] === value) return index;
+  return -1;
+}
+
+function trimField(bytes, start, end) {
+  while (start < end && (bytes[start] === 32 || bytes[start] === 9)) start += 1;
+  while (end > start && (bytes[end - 1] === 32 || bytes[end - 1] === 9 || bytes[end - 1] === 13)) end -= 1;
+  return bytesToAscii(bytes.subarray(start, end));
+}
+
+/* ---------- parsing ---------- */
+
+/** "<source group>.<index 1..998>"; a group ending in .EX is placed by coordinates. */
+function parseSourcePointId(pointId) {
+  const match = String(pointId).match(/^(.*)\.(\d{1,3})$/);
+  if (!match) return null;
+  const sourceGroup = match[1];
+  const sourceIndex = Number.parseInt(match[2], 10);
+  if (!sourceGroup || sourceIndex < 1 || sourceIndex > LIMITS.maxIndex) return null;
+  const ex = sourceGroup.match(/^(.*)\.EX$/i);
+  return { sourceGroup, sourceIndex, isExplicitEx: Boolean(ex), exBaseGroup: ex ? ex[1] : null };
+}
+
+const toNumber = (text) => {
+  const value = Number.parseFloat(text);
+  return Number.isFinite(value) ? value : null;
+};
+
+/**
+ * Reads every line that contains |YXZ|. Works on bytes so the output can keep every other byte.
+ * records:    renameable points (Point ID ends in .<index>), with the byte positions of their fields
+ * points:     every point with valid Y/X, for the duplicate check
+ * groups:     source groups in file order
+ */
+function parseIpkt(bytes) {
+  const records = [];
+  const points = [];
+  const groupsByName = new Map();
+  let yxzLines = 0;
+  let skippedRecords = 0;
+  let invalidCoordinates = 0;
+  let lineStart = 0;
+  let lineNumber = 1;
+
+  while (lineStart < bytes.length) {
+    let lineEnd = bytes.indexOf(10, lineStart);
+    if (lineEnd === -1) lineEnd = bytes.length;
+    const yxz = findMarker(bytes, lineStart, lineEnd);
+
+    if (yxz !== -1) {
+      yxzLines += 1;
+      const valueStart = yxz + MARKER.length;
+      const idPipe = findLastByte(bytes, 124, lineStart, yxz);
+      const pointId = idPipe === -1 ? '' : trimField(bytes, idPipe + 1, yxz);
+      const lfnrEnd = findByte(bytes, 124, lineStart, yxz);
+      const lfnr = lfnrEnd === -1 ? '' : trimField(bytes, lineStart, lfnrEnd);
+      const yEnd = findByte(bytes, 124, valueStart, lineEnd);
+      const xEnd = yEnd === -1 ? -1 : findByte(bytes, 124, yEnd + 1, lineEnd);
+      const heightEnd = xEnd === -1 ? -1 : findByte(bytes, 124, xEnd + 1, lineEnd);
+      const y = yEnd === -1 ? null : toNumber(trimField(bytes, valueStart, yEnd));
+      const x = xEnd === -1 ? null : toNumber(trimField(bytes, yEnd + 1, xEnd));
+      const height = heightEnd === -1 ? null : toNumber(trimField(bytes, xEnd + 1, heightEnd));
+
+      if (pointId && y !== null && x !== null) {
+        points.push({ pointId, lfnr, lineNumber, y, x, height });
+      } else {
+        invalidCoordinates += 1;
+      }
+
+      const parsed = parseSourcePointId(pointId);
+      if (!parsed) {
+        skippedRecords += 1;
+      } else {
+        const record = {
+          ...parsed, pointId, lfnr, lineNumber, y, x, height,
+          fieldStart: idPipe + 1,
+          fieldEnd: yxz,
+          fieldWidth: yxz - idPipe - 1,
+          heightStart: xEnd === -1 ? null : xEnd + 1,
+          heightEnd: heightEnd === -1 ? null : heightEnd
+        };
+        records.push(record);
+        let group = groupsByName.get(parsed.sourceGroup);
+        if (!group) {
+          group = {
+            sourceGroup: parsed.sourceGroup,
+            isExplicitEx: parsed.isExplicitEx,
+            exBaseGroup: parsed.exBaseGroup,
+            count: 0,
+            minIndex: parsed.sourceIndex,
+            maxIndex: parsed.sourceIndex,
+            records: []
+          };
+          groupsByName.set(parsed.sourceGroup, group);
+        }
+        group.count += 1;
+        group.minIndex = Math.min(group.minIndex, parsed.sourceIndex);
+        group.maxIndex = Math.max(group.maxIndex, parsed.sourceIndex);
+        group.records.push(record);
+      }
+    }
+    lineStart = lineEnd + 1;
+    lineNumber += 1;
+  }
+  return { records, points, groups: [...groupsByName.values()], yxzLines, skippedRecords, invalidCoordinates };
+}
+
+/** The same Point ID more than once inside a group: those records would get the same new name. */
+function findRepeatedIds(groups) {
+  const repeated = [];
+  for (const group of groups) {
+    const byIndex = new Map();
+    for (const record of group.records) {
+      if (!byIndex.has(record.sourceIndex)) byIndex.set(record.sourceIndex, []);
+      byIndex.get(record.sourceIndex).push(record);
+    }
+    byIndex.forEach((list) => { if (list.length > 1) repeated.push(list); });
+  }
+  return repeated;
+}
+
+/* ---------- duplicate coordinates ---------- */
+
+function createDisjointSet(size) {
+  const parent = Array.from({ length: size }, (_, index) => index);
+  const rank = new Array(size).fill(0);
+  function find(index) {
+    let root = index;
+    while (parent[root] !== root) root = parent[root];
+    while (parent[index] !== index) {
+      const next = parent[index];
+      parent[index] = root;
+      index = next;
+    }
+    return root;
+  }
+  function union(left, right) {
+    let leftRoot = find(left);
+    let rightRoot = find(right);
+    if (leftRoot === rightRoot) return;
+    if (rank[leftRoot] < rank[rightRoot]) [leftRoot, rightRoot] = [rightRoot, leftRoot];
+    parent[rightRoot] = leftRoot;
+    if (rank[leftRoot] === rank[rightRoot]) rank[leftRoot] += 1;
+  }
+  return { find, union };
+}
+
+const withinTolerance = (left, right, tolerance) =>
+  Math.abs(left.y - right.y) <= tolerance + COORDINATE_EPSILON && Math.abs(left.x - right.x) <= tolerance + COORDINATE_EPSILON;
+
+/**
+ * Groups of points whose Y and X each differ by at most `tolerance` (transitively, union-find over a
+ * grid of tolerance-sized cells). Tolerance 0 compares exact values. Groups are ordered by first line.
+ */
+function findDuplicateGroups(points, tolerance) {
+  if (points.length < 2) return [];
+  let groups;
+  if (tolerance === 0) {
+    const exact = new Map();
+    points.forEach((point) => {
+      const key = point.y + '|' + point.x;
+      if (!exact.has(key)) exact.set(key, []);
+      exact.get(key).push(point);
+    });
+    groups = [...exact.values()];
+  } else {
+    const sets = createDisjointSet(points.length);
+    const buckets = new Map();
+    points.forEach((point, pointIndex) => {
+      const cellY = Math.floor(point.y / tolerance);
+      const cellX = Math.floor(point.x / tolerance);
+      for (let offsetY = -1; offsetY <= 1; offsetY += 1) {
+        for (let offsetX = -1; offsetX <= 1; offsetX += 1) {
+          for (const candidate of buckets.get((cellY + offsetY) + ':' + (cellX + offsetX)) ?? []) {
+            if (withinTolerance(point, points[candidate], tolerance)) sets.union(pointIndex, candidate);
+          }
+        }
+      }
+      const key = cellY + ':' + cellX;
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(pointIndex);
+    });
+    const connected = new Map();
+    points.forEach((point, index) => {
+      const root = sets.find(index);
+      if (!connected.has(root)) connected.set(root, []);
+      connected.get(root).push(point);
+    });
+    groups = [...connected.values()];
+  }
+  return groups.filter((group) => group.length > 1).sort((left, right) => left[0].lineNumber - right[0].lineNumber);
+}
+
+function duplicateRange(group) {
+  const ys = group.map((point) => point.y);
+  const xs = group.map((point) => point.x);
+  return { y: Math.max(...ys) - Math.min(...ys), x: Math.max(...xs) - Math.min(...xs) };
+}
+
+function matchingPairs(group, tolerance) {
+  const pairs = [];
+  for (let left = 0; left < group.length - 1; left += 1) {
+    for (let right = left + 1; right < group.length; right += 1) {
+      if (withinTolerance(group[left], group[right], tolerance)) {
+        pairs.push({
+          left: group[left],
+          right: group[right],
+          deltaY: Math.abs(group[left].y - group[right].y),
+          deltaX: Math.abs(group[left].x - group[right].x)
+        });
+      }
+    }
+  }
+  return pairs;
+}
+
+function validateTolerance(value) {
+  const tolerance = typeof value === 'number' ? value : Number.parseFloat(String(value).trim().replace(',', '.'));
+  if (!Number.isFinite(tolerance) || tolerance < 0 || tolerance > LIMITS.maxTolerance) {
+    return { valid: false, message: 'Duplicate tolerance must be a number from 0 to 1 m.' };
+  }
+  return { valid: true, tolerance };
+}
+
+/* ---------- MQ numbering ---------- */
+
+const typeSize = (type) => (type === 'Q' || type === 'QL' ? 4 : 2);
+const sectionOf = (type, sourceIndex) => Math.floor((sourceIndex - 1) / typeSize(type));
+
+/** Point inside the MQ: G 3,4 · P 1,2 · Q 3,4,1,2 · QL 1,3,4,2. */
+function suffixOf(type, sourceIndex) {
+  if (type === 'Q') return ['3', '4', '1', '2'][(sourceIndex - 1) % 4];
+  if (type === 'QL') return ['1', '3', '4', '2'][(sourceIndex - 1) % 4];
+  if (type === 'P') return sourceIndex % 2 === 1 ? '1' : '2';
+  return sourceIndex % 2 === 1 ? '3' : '4';
+}
+
+/** Quadro prism positions get the height correction: Q positions 3 and 4, QL positions 1 and 4. */
+function isQuadroPrism(type, sourceIndex) {
+  const position = (sourceIndex - 1) % 4;
+  if (type === 'Q') return position >= 2;
+  if (type === 'QL') return position === 0 || position === 3;
+  return false;
+}
+
+/** Records grouped by source section; the section point is the mean of its records with Y/X. */
+function buildSections(group, type) {
+  const bySection = new Map();
+  group.records.forEach((record) => {
+    const section = sectionOf(type, record.sourceIndex);
+    if (!bySection.has(section)) bySection.set(section, []);
+    bySection.get(section).push(record);
+  });
+  return [...bySection].map(([sectionIndex, records]) => {
+    const located = records.filter((record) => record.y !== null && record.x !== null);
+    return {
+      sectionIndex,
+      records,
+      y: located.length ? located.reduce((sum, record) => sum + record.y, 0) / located.length : null,
+      x: located.length ? located.reduce((sum, record) => sum + record.x, 0) / located.length : null
+    };
+  }).sort((left, right) => left.sectionIndex - right.sectionIndex);
+}
+
+function distance(left, right) {
+  if (left.y === null || left.x === null || right.y === null || right.x === null) return null;
+  return Math.hypot(right.y - left.y, right.x - left.x);
+}
+
+/**
+ * A bridge is a run of transitions of at least bridgeMinDistance with a measured approach of at most
+ * bridgeApproachMax right before and right after the run.
+ */
+function detectBridges(sections, config) {
+  const transitions = new Set();
+  const bridges = [];
+  if (!config.coordinateGapCheck || !config.bridgeDetection || sections.length < 4) return { transitions, bridges };
+
+  const spans = sections.slice(1).map((section, index) => distance(sections[index], section));
+  let index = 0;
+  while (index < spans.length) {
+    if (spans[index] === null || spans[index] < config.bridgeMinDistance) {
+      index += 1;
+      continue;
+    }
+    const runStart = index;
+    while (index + 1 < spans.length && spans[index + 1] !== null && spans[index + 1] >= config.bridgeMinDistance) index += 1;
+    const runEnd = index;
+    const approachBefore = runStart > 0 ? spans[runStart - 1] : null;
+    const approachAfter = runEnd + 1 < spans.length ? spans[runEnd + 1] : null;
+    if (approachBefore !== null && approachAfter !== null &&
+      approachBefore <= config.bridgeApproachMax && approachAfter <= config.bridgeApproachMax) {
+      for (let transition = runStart; transition <= runEnd; transition += 1) transitions.add(transition);
+      bridges.push({
+        fromSectionIndex: sections[runStart].sectionIndex,
+        toSectionIndex: sections[runEnd + 1].sectionIndex,
+        distances: spans.slice(runStart, runEnd + 1),
+        approachBefore,
+        approachAfter
+      });
+    }
+    index += 1;
+  }
+  return { transitions, bridges };
+}
+
+/**
+ * MQ per measured section: the larger of the source-index advance and the coordinate advance
+ * round(distance / normalStep). Coordinates can add missing MQs but never remove a source gap.
+ * Bridge transitions advance by the source index only.
+ */
+function planMq(group, config) {
+  const sections = buildSections(group, config.type);
+  const startSection = sectionOf(config.type, config.startSourceIndex);
+  const mqBySection = new Map([[startSection, config.startMq]]);
+  const gaps = [];
+  const bridgePlan = detectBridges(sections, config);
+
+  const advance = (left, right, transition) => {
+    const sourceAdvance = right.sectionIndex - left.sectionIndex;
+    const span = distance(left, right);
+    const coordinateAdvance = config.coordinateGapCheck && span !== null && !bridgePlan.transitions.has(transition)
+      ? Math.max(1, Math.round(span / config.normalStep))
+      : 1;
+    return { sourceAdvance, span, mqAdvance: Math.max(sourceAdvance, coordinateAdvance) };
+  };
+
+  for (let index = 1; index < sections.length; index += 1) {
+    const step = advance(sections[index - 1], sections[index], index - 1);
+    if (step.mqAdvance > step.sourceAdvance) {
+      gaps.push({
+        fromSectionIndex: sections[index - 1].sectionIndex,
+        toSectionIndex: sections[index].sectionIndex,
+        distance: step.span,
+        sourceAdvance: step.sourceAdvance,
+        mqAdvance: step.mqAdvance,
+        skippedMqCount: step.mqAdvance - step.sourceAdvance
+      });
+    }
+  }
+
+  const anchor = sections.findIndex((section) => section.sectionIndex >= startSection);
+  if (anchor === -1) return { sections, mqBySection, gaps, bridges: bridgePlan.bridges };
+  mqBySection.set(sections[anchor].sectionIndex, config.startMq + sections[anchor].sectionIndex - startSection);
+  for (let index = anchor + 1; index < sections.length; index += 1) {
+    const step = advance(sections[index - 1], sections[index], index - 1);
+    mqBySection.set(sections[index].sectionIndex, mqBySection.get(sections[index - 1].sectionIndex) + step.mqAdvance);
+  }
+  for (let index = anchor - 1; index >= 0; index -= 1) {
+    const step = advance(sections[index], sections[index + 1], index);
+    mqBySection.set(sections[index].sectionIndex, mqBySection.get(sections[index + 1].sectionIndex) - step.mqAdvance);
+  }
+  return { sections, mqBySection, gaps, bridges: bridgePlan.bridges };
+}
+
+/* ---------- EX groups ---------- */
+
+/**
+ * EX records sorted by index, split into segments at gaps of at least bridgeMinDistance. A segment
+ * fills MQs of four positions; the MQ before a bridge and the MQ after it take up to two positions.
+ * Missing indexes keep their position.
+ */
+function buildExChunks(records, bridgeMinDistance) {
+  const sorted = [...records].sort((left, right) => left.sourceIndex - right.sourceIndex);
+  const segments = [];
+  let segmentStart = 0;
+  for (let index = 1; index < sorted.length; index += 1) {
+    const span = distance(sorted[index - 1], sorted[index]);
+    if (span !== null && span >= bridgeMinDistance) {
+      segments.push({ records: sorted.slice(segmentStart, index), bridgeAfterDistance: span });
+      segmentStart = index;
+    }
+  }
+  segments.push({ records: sorted.slice(segmentStart), bridgeAfterDistance: null });
+
+  const chunks = [];
+  const appendChunk = (sourceIndexes, segmentRecords, bridgeSide) => {
+    const wanted = new Set(sourceIndexes);
+    chunks.push({ sourceIndexes, records: segmentRecords.filter((record) => wanted.has(record.sourceIndex)), bridgeSide });
+  };
+
+  segments.forEach((segment, segmentIndex) => {
+    const startsAfterBridge = segmentIndex > 0;
+    const endsBeforeBridge = segment.bridgeAfterDistance !== null;
+    const first = segment.records[0].sourceIndex;
+    const last = segment.records[segment.records.length - 1].sourceIndex;
+    const sourceIndexes = [];
+    for (let sourceIndex = first; sourceIndex <= last; sourceIndex += 1) sourceIndexes.push(sourceIndex);
+    let cursor = 0;
+    let remaining = sourceIndexes.length;
+
+    if (startsAfterBridge && remaining > 0) {
+      const size = Math.min(2, remaining);
+      appendChunk(sourceIndexes.slice(cursor, cursor + size), segment.records, 'after');
+      cursor += size;
+      remaining -= size;
+    }
+    const reservedBeforeBridge = endsBeforeBridge && remaining > 0 ? Math.min(2, remaining) : 0;
+    const middleEnd = sourceIndexes.length - reservedBeforeBridge;
+    while (cursor < middleEnd) {
+      const size = Math.min(4, middleEnd - cursor);
+      appendChunk(sourceIndexes.slice(cursor, cursor + size), segment.records, null);
+      cursor += size;
+    }
+    if (reservedBeforeBridge > 0) appendChunk(sourceIndexes.slice(cursor), segment.records, 'before');
+    if (endsBeforeBridge && chunks.length > 0) chunks[chunks.length - 1].bridgeAfterDistance = segment.bridgeAfterDistance;
+  });
+  return chunks;
+}
+
+/** Nearest planned P or G section to the first located EX record; ties prefer the same source family. */
+function findExAnchor(group, groups, plans) {
+  const first = [...group.records].sort((left, right) => left.sourceIndex - right.sourceIndex)
+    .find((record) => record.y !== null && record.x !== null);
+  if (!first) return null;
+  const candidates = [];
+  for (const candidate of groups) {
+    if (candidate.isExplicitEx) continue;
+    const plan = plans.get(candidate.sourceGroup);
+    if (!plan || !['P', 'G'].includes(plan.config.type)) continue;
+    for (const section of plan.sections) {
+      const mqIndex = plan.mqBySection.get(section.sectionIndex);
+      if (!Number.isInteger(mqIndex) || section.y === null || section.x === null) continue;
+      candidates.push({
+        sourceGroup: candidate.sourceGroup,
+        mqIndex,
+        distance: Math.hypot(first.y - section.y, first.x - section.x),
+        sameFamily: candidate.sourceGroup === group.exBaseGroup
+      });
+    }
+  }
+  candidates.sort((left, right) => left.distance - right.distance || Number(right.sameFamily) - Number(left.sameFamily));
+  return candidates[0] ?? null;
+}
+
+function planEx(group, config, groups, plans) {
+  const anchor = findExAnchor(group, groups, plans);
+  if (!anchor) return { error: group.sourceGroup + ': no valid prism (P) or rail (G) group to anchor the EX points to yet.' };
+  const chunks = buildExChunks(group.records, config.bridgeMinDistance);
+  const mappingByRecord = new Map();
+  const bridges = [];
+  let mqIndex = anchor.mqIndex;
+  chunks.forEach((chunk, chunkIndex) => {
+    chunk.records.forEach((record) => {
+      mappingByRecord.set(record, { mqIndex, position: chunk.sourceIndexes.indexOf(record.sourceIndex) + 1 });
+    });
+    if (chunk.bridgeAfterDistance !== undefined) {
+      bridges.push({
+        afterSourceIndex: chunk.sourceIndexes[chunk.sourceIndexes.length - 1],
+        beforeSourceIndex: chunks[chunkIndex + 1]?.sourceIndexes[0] ?? null,
+        distance: chunk.bridgeAfterDistance,
+        reservedMqIndex: mqIndex + 1
+      });
+      mqIndex += 2;
+    } else {
+      mqIndex += 1;
+    }
+  });
+  return { anchor, chunks, mappingByRecord, bridges };
+}
+
+/* ---------- configuration ---------- */
+
+/** Rail groups are usually named G…; everything else starts as a prism path. The user confirms each type. */
+function guessType(sourceGroup) {
+  return /^G/i.test(sourceGroup) ? 'G' : 'P';
+}
+
+/** Starting configuration per group: guessed type, path numbers 1, 2, … per type, shared prefix. */
+function defaultConfigs(groups, defaultPrefix = '') {
+  const nextPath = { G: 1, P: 1, Q: 1, QL: 1 };
+  const configs = new Map();
+  for (const group of groups) {
+    const type = guessType(group.sourceGroup);
+    const pathNumber = group.isExplicitEx ? 1 : Math.min(nextPath[type]++, LIMITS.maxPathNumber);
+    configs.set(group.sourceGroup, {
+      enabled: true,
+      type,
+      pathNumber,
+      basePrefix: group.isExplicitEx ? (defaultPrefix || group.exBaseGroup) : defaultPrefix,
+      startMq: DEFAULTS.startMq,
+      startSourceIndex: group.minIndex,
+      coordinateGapCheck: true,
+      normalStep: DEFAULTS.normalStep,
+      bridgeDetection: group.isExplicitEx,
+      bridgeMinDistance: DEFAULTS.bridgeMinDistance,
+      bridgeApproachMax: DEFAULTS.bridgeApproachMax
+    });
+  }
+  return configs;
+}
+
+/** Number from a form field; accepts a decimal comma. Returns NaN for empty or invalid text. */
+function parseNumber(text) {
+  const value = String(text).trim().replace(',', '.');
+  return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(value) ? Number(value) : Number.NaN;
+}
+
+const finite = (value) => typeof value === 'number' && Number.isFinite(value);
+
+function checkConfig(group, config) {
+  const errors = [];
+  const name = group.sourceGroup + ': ';
+  if (!config.basePrefix) errors.push(name + 'enter a final prefix (for example 3560).');
+  else if (!SAFE_PREFIX.test(config.basePrefix)) errors.push(name + 'the prefix may contain only letters, digits, dot, underscore and hyphen.');
+  if (!finite(config.bridgeMinDistance) || config.bridgeMinDistance <= 0) errors.push(name + 'bridge minimum must be greater than 0 m.');
+  if (group.isExplicitEx) return errors;
+
+  if (!TYPES.includes(config.type)) errors.push(name + 'choose a type: G, P, Q or QL.');
+  if (!Number.isInteger(config.pathNumber) || config.pathNumber < 1 || config.pathNumber > LIMITS.maxPathNumber) {
+    errors.push(name + 'path number must be from 1 to 10.');
+  }
+  if (!Number.isInteger(config.startMq) || config.startMq < 1) errors.push(name + 'start MQ must be a whole number of at least 1.');
+  if (!finite(config.normalStep) || config.normalStep <= 0) errors.push(name + 'MQ step must be greater than 0 m.');
+  if (!finite(config.bridgeApproachMax) || config.bridgeApproachMax <= 0) errors.push(name + 'bridge approach maximum must be greater than 0 m.');
+  else if (finite(config.bridgeMinDistance) && config.bridgeApproachMax >= config.bridgeMinDistance) {
+    errors.push(name + 'bridge approach maximum must be less than the bridge minimum.');
+  }
+  if (TYPES.includes(config.type) && !group.records.some((record) =>
+    sectionOf(config.type, record.sourceIndex) === sectionOf(config.type, config.startSourceIndex))) {
+    errors.push(name + 'the start index must belong to a measured section.');
+  }
+  return errors;
+}
+
+/**
+ * Validates every enabled group and plans its MQ numbers.
+ * Returns plans (Map sourceGroup -> { group, config, sections, mqBySection, gaps, bridges, exPlan }) and errors.
+ */
+function planAll(groups, configs) {
+  const plans = new Map();
+  const errors = [];
+  const targets = new Map();
+
+  for (const group of groups) {
+    const config = configs.get(group.sourceGroup);
+    if (!config?.enabled) continue;
+    const problems = checkConfig(group, config);
+    if (problems.length) {
+      errors.push(...problems);
+      continue;
+    }
+    if (group.isExplicitEx) {
+      plans.set(group.sourceGroup, { group, config, sections: [], mqBySection: new Map(), gaps: [], bridges: [], exPlan: null });
+      continue;
+    }
+    const target = config.type + pad2(config.pathNumber);
+    if (targets.has(target)) {
+      errors.push(group.sourceGroup + ': path ' + target + ' is already used by ' + targets.get(target) + '. Change the type or path number.');
+      continue;
+    }
+    targets.set(target, group.sourceGroup);
+    const plan = planMq(group, config);
+    if (Math.min(...plan.mqBySection.values()) < 1) {
+      errors.push(group.sourceGroup + ': some records would get an MQ below MQ01. Raise the start MQ.');
+      continue;
+    }
+    plans.set(group.sourceGroup, { group, config, ...plan, exPlan: null });
+  }
+
+  for (const plan of plans.values()) {
+    if (!plan.group.isExplicitEx) continue;
+    const exPlan = planEx(plan.group, plan.config, groups, plans);
+    if (exPlan.error) {
+      errors.push(exPlan.error);
+      plans.delete(plan.group.sourceGroup);
+      continue;
+    }
+    plan.exPlan = exPlan;
+    plan.bridges = exPlan.bridges;
+  }
+  if (plans.size === 0 && errors.length === 0) errors.push('Enable at least one source group.');
+  return { plans, errors };
+}
+
+/* ---------- names ---------- */
+
+function normalizedName(config, sourceIndex) {
+  return config.type + pad2(config.pathNumber) + '.' + pad3(sourceIndex);
+}
+
+function finalName(plan, record) {
+  if (plan.group.isExplicitEx) {
+    const mapping = plan.exPlan.mappingByRecord.get(record);
+    return plan.config.basePrefix + '.MQ' + mapping.mqIndex + '-' + mapping.position;
+  }
+  const section = sectionOf(plan.config.type, record.sourceIndex);
+  return plan.config.basePrefix + '.MQ' + pad2(plan.mqBySection.get(section)) + '.' + suffixOf(plan.config.type, record.sourceIndex);
+}
+
+/** One-line preview for a group card: first normalized and final name. */
+function previewName(group, config) {
+  if (!config.enabled) return 'Not renamed';
+  if (group.isExplicitEx) return (config.basePrefix || group.exBaseGroup) + '.MQ…-n (placed by coordinates)';
+  const index = group.minIndex;
+  if (!TYPES.includes(config.type) || !Number.isInteger(config.pathNumber) || !Number.isInteger(config.startMq)) return '—';
+  const mq = config.startMq + sectionOf(config.type, index) - sectionOf(config.type, config.startSourceIndex);
+  return normalizedName(config, index) + ' → ' + (config.basePrefix || '…') + '.MQ' + pad2(mq) + '.' + suffixOf(config.type, index);
+}
+
+/* ---------- output ---------- */
+
+function replaceFields(bytes, replacements) {
+  const output = bytes.slice();
+  for (const { record, newName } of replacements) {
+    const encoded = asciiBytes(newName);
+    if (encoded.length > record.fieldWidth) {
+      throw new Error('Line ' + record.lineNumber + ': ' + newName + ' does not fit the ' + record.fieldWidth + '-character point field.');
+    }
+    output.fill(32, record.fieldStart, record.fieldEnd);
+    output.set(encoded, record.fieldEnd - encoded.length);
+  }
+  return output;
+}
+
+/** -0.04 m on quadro prism heights, right-aligned in the same field, at least the original decimals. */
+function applyHeightCorrection(bytes, replacements) {
+  const output = bytes.slice();
+  let corrected = 0;
+  for (const { record, plan } of replacements) {
+    if (plan.group.isExplicitEx || !isQuadroPrism(plan.config.type, record.sourceIndex)) continue;
+    if (record.heightStart === null || record.heightEnd === null) continue;
+    const text = bytesToAscii(output.subarray(record.heightStart, record.heightEnd)).trim();
+    const height = Number.parseFloat(text);
+    if (!Number.isFinite(height)) continue;
+    const decimals = text.includes('.') ? Math.max(text.split('.')[1].length, 2) : 2;
+    const updated = (height + DEFAULTS.heightOffset).toFixed(decimals);
+    const width = record.heightEnd - record.heightStart;
+    if (updated.length > width) {
+      throw new Error('Line ' + record.lineNumber + ': corrected height ' + updated + ' does not fit its ' + width + '-character field.');
+    }
+    output.fill(32, record.heightStart, record.heightEnd);
+    output.set(asciiBytes(updated), record.heightEnd - updated.length);
+    corrected += 1;
+  }
+  return { bytes: output, corrected };
+}
+
+/**
+ * Renamed and normalized IPKT. Both start as byte copies of the source; only Point ID fields (and
+ * quadro prism heights in the renamed file) change. Throws when a name is taken by two groups or does
+ * not fit its field.
+ */
+function buildOutputs(bytes, groups, plans) {
+  const replacements = [];
+  for (const group of groups) {
+    const plan = plans.get(group.sourceGroup);
+    if (!plan) continue;
+    for (const record of group.records) {
+      const newName = finalName(plan, record);
+      const normalized = group.isExplicitEx ? newName : normalizedName(plan.config, record.sourceIndex);
+      replacements.push({ record, plan, newName, normalized });
+    }
+  }
+  const owners = new Map();
+  for (const { record, newName } of replacements) {
+    const owner = owners.get(newName);
+    if (owner !== undefined && owner !== record.sourceGroup) {
+      throw new Error(newName + ' would be given to both ' + owner + ' and ' + record.sourceGroup + '. Change a prefix, path or start MQ.');
+    }
+    owners.set(newName, record.sourceGroup);
+  }
+  const renamed = applyHeightCorrection(replaceFields(bytes, replacements), replacements);
+  const normalizedBytes = replaceFields(bytes, replacements.map((item) => ({ record: item.record, newName: item.normalized })));
+  replacements.sort((left, right) => left.record.lineNumber - right.record.lineNumber);
+  let skippedMqs = 0;
+  let bridgeCount = 0;
+  plans.forEach((plan) => {
+    skippedMqs += plan.gaps.reduce((sum, gap) => sum + gap.skippedMqCount, 0);
+    bridgeCount += plan.bridges.length;
+  });
+  return { renamedBytes: renamed.bytes, normalizedBytes, replacements, correctedHeights: renamed.corrected, skippedMqs, bridgeCount };
+}
+
+/* ---------- MQ line (schematic) ---------- */
+
+/** Nodes for the MQ line of one plan: measured, inferred missing, bridge. */
+function schematic(plan) {
+  const { group, config } = plan;
+  if (group.isExplicitEx) {
+    const measured = new Set(group.records.map((record) => record.sourceIndex));
+    const nodes = [];
+    let mqIndex = plan.exPlan.anchor.mqIndex;
+    for (const chunk of plan.exPlan.chunks) {
+      chunk.sourceIndexes.forEach((sourceIndex, positionIndex) => {
+        const label = 'MQ' + pad2(mqIndex) + '-' + (positionIndex + 1);
+        const present = measured.has(sourceIndex);
+        nodes.push({
+          label,
+          title: config.basePrefix + '.MQ' + mqIndex + '-' + (positionIndex + 1) + (present ? ' ← EX.' + pad2(sourceIndex) : ': EX.' + pad2(sourceIndex) + ' missing'),
+          missing: !present,
+          bridge: false
+        });
+      });
+      if (chunk.bridgeAfterDistance !== undefined) {
+        nodes.push({ label: 'MQ' + pad2(mqIndex + 1), title: 'MQ' + pad2(mqIndex + 1) + ': reserved across the bridge', missing: true, bridge: true });
+        mqIndex += 2;
+      } else {
+        mqIndex += 1;
+      }
+    }
+    const positions = nodes.filter((node) => !node.missing).length;
+    const missing = nodes.filter((node) => node.missing && !node.bridge).length;
+    return {
+      name: group.sourceGroup + ' → ' + config.basePrefix + '.MQ…',
+      summary: 'anchor ' + plan.exPlan.anchor.sourceGroup + ' MQ' + pad2(plan.exPlan.anchor.mqIndex) + ' · positions ' + positions +
+        ' · missing ' + missing + ' · bridges ' + plan.bridges.length,
+      nodes
+    };
+  }
+  const measured = new Set();
+  plan.sections.forEach((section) => measured.add(plan.mqBySection.get(section.sectionIndex)));
+  const onBridge = new Set();
+  plan.bridges.forEach((bridge) => {
+    plan.sections.forEach((section) => {
+      if (section.sectionIndex >= bridge.fromSectionIndex && section.sectionIndex <= bridge.toSectionIndex) {
+        onBridge.add(plan.mqBySection.get(section.sectionIndex));
+      }
+    });
+  });
+  const minimum = Math.min(...measured);
+  const maximum = Math.max(...measured);
+  const nodes = [];
+  for (let mq = minimum; mq <= maximum; mq += 1) {
+    const present = measured.has(mq);
+    nodes.push({
+      label: 'MQ' + pad2(mq),
+      title: 'MQ' + pad2(mq) + ': ' + (onBridge.has(mq) ? 'bridge end, measured' : present ? 'measured' : 'not measured (reserved)'),
+      missing: !present,
+      bridge: onBridge.has(mq)
+    });
+  }
+  return {
+    name: group.sourceGroup + ' → ' + config.type + pad2(config.pathNumber) + ' · ' + config.basePrefix,
+    summary: 'MQ' + pad2(minimum) + '…MQ' + pad2(maximum) + ' · measured ' + measured.size + ' · missing ' +
+      (maximum - minimum + 1 - measured.size) + ' · bridges ' + plan.bridges.length,
+    nodes
+  };
+}
+
+/* ---------- reports ---------- */
+
+const fixed = (value, digits = 5) => (Number.isFinite(value) ? value.toFixed(digits) : '-');
+
+function formatRenameReport({ fileName, generatedAt, plans, outputs }) {
+  const lines = [
+    'IPKT renamer — rename report',
+    'Generated: ' + generatedAt,
+    'File: ' + fileName,
+    'Renamed records: ' + outputs.replacements.length,
+    'Quadro prism heights corrected (' + DEFAULTS.heightOffset.toFixed(2) + ' m): ' + outputs.correctedHeights,
+    ''
+  ];
+  plans.forEach((plan, sourceGroup) => {
+    const { config } = plan;
+    if (plan.group.isExplicitEx) {
+      const { anchor, bridges } = plan.exPlan;
+      lines.push(sourceGroup + ' -> EX placed by coordinates | anchor ' + anchor.sourceGroup + ' MQ' + anchor.mqIndex +
+        ' | anchor distance ' + anchor.distance.toFixed(3) + ' m | 4 positions per MQ, 2 beside a bridge');
+      lines.push('  Prefix: ' + config.basePrefix);
+      lines.push('  EX bridges: ' + bridges.length);
+      bridges.forEach((bridge, index) => {
+        lines.push('  EX bridge ' + (index + 1) + ': after EX.' + pad2(bridge.afterSourceIndex) + ' before EX.' + pad2(bridge.beforeSourceIndex) +
+          ' | distance ' + bridge.distance.toFixed(3) + ' m | reserved MQ' + pad2(bridge.reservedMqIndex));
+      });
+      return;
+    }
+    lines.push(sourceGroup + ' -> ' + config.type + pad2(config.pathNumber) + ' (' + TYPE_LABELS[config.type] + ') | prefix ' + config.basePrefix +
+      ' | start MQ ' + config.startMq + ' | start index ' + config.startSourceIndex +
+      ' | coordinate gap check ' + (config.coordinateGapCheck ? 'on (' + config.normalStep + ' m step)' : 'off'));
+    lines.push('  Bridge detection: ' + (config.bridgeDetection
+      ? 'on (span >= ' + config.bridgeMinDistance + ' m, approaches <= ' + config.bridgeApproachMax + ' m)' : 'off'));
+    lines.push('  Bridges: ' + plan.bridges.length);
+    plan.bridges.forEach((bridge, index) => {
+      lines.push('  Bridge ' + (index + 1) + ': section ' + (bridge.fromSectionIndex + 1) + ' -> ' + (bridge.toSectionIndex + 1) +
+        ' | spans ' + bridge.distances.map((value) => value.toFixed(3)).join(', ') + ' m | approaches ' +
+        bridge.approachBefore.toFixed(3) + ' / ' + bridge.approachAfter.toFixed(3) + ' m | coordinate MQ skipping suppressed');
+    });
+    plan.gaps.forEach((gap) => {
+      lines.push('  Coordinate gap: section ' + (gap.fromSectionIndex + 1) + ' -> ' + (gap.toSectionIndex + 1) + ' | distance ' +
+        gap.distance.toFixed(3) + ' m | MQ advance ' + gap.mqAdvance + ' | additional skipped MQs ' + gap.skippedMqCount);
+    });
+  });
+  lines.push('', 'Renames (line: source -> normalized -> final):');
+  for (const item of outputs.replacements) {
+    lines.push('Line ' + item.record.lineNumber + ': ' + item.record.pointId + ' -> ' + item.normalized + ' -> ' + item.newName);
+  }
+  return lines.join('\r\n') + '\r\n';
+}
+
+function formatDuplicateReport({ fileName, generatedAt, tolerance, points, invalidCoordinates, groups }) {
+  const inGroups = groups.reduce((sum, group) => sum + group.length, 0);
+  const lines = [
+    'IPKT renamer — duplicate coordinate report',
+    'Generated: ' + generatedAt,
+    'File: ' + fileName,
+    'Tolerance: ' + tolerance + ' m per Y/X component',
+    'Valid YXZ records: ' + points.length,
+    'YXZ records without valid Y/X: ' + invalidCoordinates,
+    'Duplicate groups: ' + groups.length,
+    'Points in duplicate groups: ' + inGroups,
+    ''
+  ];
+  if (groups.length === 0) {
+    lines.push('No duplicate coordinates were found.');
+    return lines.join('\r\n') + '\r\n';
+  }
+  groups.forEach((group, index) => {
+    const range = duplicateRange(group);
+    const pairs = matchingPairs(group, tolerance);
+    lines.push('Group ' + (index + 1) + ' (' + group.length + ' records, ' + pairs.length + ' direct matches, Y range ' +
+      fixed(range.y) + ' m, X range ' + fixed(range.x) + ' m)');
+    group.forEach((point) => {
+      lines.push('  ' + point.pointId + ' | LfNr ' + (point.lfnr || '-') + ' | line ' + point.lineNumber + ' | Y ' + fixed(point.y) +
+        ' | X ' + fixed(point.x) + ' | H ' + fixed(point.height));
+    });
+    lines.push('  Direct matching pairs:');
+    pairs.forEach((pair) => {
+      lines.push('    ' + pair.left.pointId + ' (line ' + pair.left.lineNumber + ') <-> ' + pair.right.pointId + ' (line ' +
+        pair.right.lineNumber + ') | delta Y ' + fixed(pair.deltaY) + ' m | delta X ' + fixed(pair.deltaX) + ' m');
+    });
+    lines.push('');
+  });
+  return lines.join('\r\n') + '\r\n';
+}
+
+/** Safe download base: source name without .ipkt, unsafe characters replaced, at most 60 characters. */
+function downloadBase(fileName) {
+  const base = String(fileName).replace(/\.ipkt$/i, '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^[._]+/, '').slice(0, 60);
+  return base || 'ipkt';
+}
+
+/* app.js — wires the DOM to core.js. File content (Point IDs, names) is inserted with textContent only. */
+
+const SETTINGS_KEY = 'surveyTools.ipkt-renamer.settings';
+const MAX_PREVIEW_ROWS = 50;
+const MAX_LIST_ITEMS = 25;
+
+const $ = (id) => {
+  const element = document.getElementById(id);
+  if (!element) throw new Error('Required element not found: ' + id);
+  return element;
+};
+
+const ui = Object.fromEntries([
+  'applyPrefix', 'clearBtn', 'defaultPrefix', 'downloadDuplicates', 'downloadNormalized', 'downloadRenamed', 'downloadReport',
+  'dropZone', 'duplicatesBox', 'duplicatesList', 'duplicatesSummary', 'errorsBox', 'errorsList', 'errorsSummary', 'fileInfo',
+  'fileInput', 'groupList', 'groupSummary', 'groupsEmpty', 'infoLines', 'infoName', 'infoSize', 'lineEmpty', 'previewBody',
+  'resultSummary', 'schematic', 'statBridges', 'statDuplicates', 'statGaps', 'statGroups', 'statRecords', 'statRenamed',
+  'tolerance', 'warningsBox', 'warningsList', 'warningsSummary'
+].map((id) => [id, $(id)]));
+
+const state = {
+  file: null,          // { name, size }
+  bytes: null,         // Uint8Array of the source, never modified
+  parsed: null,        // parseIpkt() result
+  configs: new Map(),  // sourceGroup -> config
+  plans: new Map(),
+  outputs: null,       // buildOutputs() result, only when there are no errors
+  errors: [],
+  warnings: [],
+  duplicates: [],
+  tolerance: DEFAULTS.tolerance
+};
+
+const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's');
+const reportDate = () => new Date().toLocaleString('en-GB', {
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZoneName: 'short'
+});
+
+/* ---------- settings ---------- */
+
+function loadSettings() {
+  const saved = storageGet(SETTINGS_KEY, {});
+  if (typeof saved?.defaultPrefix === 'string') ui.defaultPrefix.value = saved.defaultPrefix.slice(0, 20);
+  if (validateTolerance(saved?.tolerance).valid) ui.tolerance.value = String(saved.tolerance);
+}
+
+function saveSettings() {
+  const tolerance = validateTolerance(ui.tolerance.value);
+  storageSet(SETTINGS_KEY, { defaultPrefix: ui.defaultPrefix.value.trim(), tolerance: tolerance.valid ? tolerance.tolerance : DEFAULTS.tolerance });
+}
+
+/* ---------- step 03: group cards ---------- */
+
+function numberField(label, field, value, attributes = {}) {
+  const wrapper = createNode('label', 'field', label);
+  const input = createNode('input');
+  input.type = 'text';
+  input.inputMode = attributes.integer ? 'numeric' : 'decimal';
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.dataset.field = field;
+  input.value = String(value);
+  wrapper.append(input);
+  return wrapper;
+}
+
+function checkField(label, field, checked) {
+  const wrapper = createNode('label', 'check');
+  const input = createNode('input');
+  input.type = 'checkbox';
+  input.dataset.field = field;
+  input.checked = checked;
+  wrapper.append(input, document.createTextNode(label));
+  return wrapper;
+}
+
+function renderGroups() {
+  ui.groupList.textContent = '';
+  const groups = state.parsed?.groups ?? [];
+  ui.groupsEmpty.hidden = groups.length > 0;
+  groups.forEach((group) => {
+    const config = state.configs.get(group.sourceGroup);
+    const card = createNode('article', 'group-card');
+    card.dataset.group = group.sourceGroup;
+
+    const head = createNode('header', 'group-head');
+    const enabled = checkField('', 'enabled', config.enabled);
+    enabled.title = 'Rename this group';
+    const name = createNode('span', 'g-name', group.sourceGroup);
+    enabled.append(name);
+    head.append(enabled, createNode('span', 'g-meta', plural(group.count, 'record') + ' · ' + group.minIndex + '…' + group.maxIndex));
+    if (group.isExplicitEx) head.append(createNode('span', 'tag tag-ex', 'EX'));
+    head.append(createNode('span', 'g-preview'));
+    card.append(head);
+
+    const fields = createNode('div', 'group-fields');
+    if (group.isExplicitEx) {
+      fields.append(
+        textField('Prefix', 'basePrefix', config.basePrefix),
+        numberField('Bridge min, m', 'bridgeMinDistance', config.bridgeMinDistance)
+      );
+      card.append(fields, createNode('p', 'group-note', 'Placed by coordinates: 4 positions per MQ, 2 beside a bridge, one MQ reserved across it.'));
+    } else {
+      const typeLabel = createNode('label', 'field', 'Type');
+      const select = createNode('select');
+      select.dataset.field = 'type';
+      TYPES.forEach((type) => {
+        const option = createNode('option', '', type);
+        option.title = TYPE_LABELS[type];
+        option.value = type;
+        select.append(option);
+      });
+      select.value = config.type;
+      typeLabel.append(select);
+      fields.append(
+        typeLabel,
+        numberField('Path no.', 'pathNumber', config.pathNumber, { integer: true }),
+        textField('Prefix', 'basePrefix', config.basePrefix),
+        numberField('Start MQ', 'startMq', config.startMq, { integer: true }),
+        toggledField('Gaps · step, m', 'coordinateGapCheck', config.coordinateGapCheck, 'normalStep', config.normalStep),
+        toggledField('Bridges · min, m', 'bridgeDetection', config.bridgeDetection, 'bridgeMinDistance', config.bridgeMinDistance),
+        numberField('Approach max, m', 'bridgeApproachMax', config.bridgeApproachMax)
+      );
+      card.append(fields);
+    }
+    ui.groupList.append(card);
+    updateCard(card);
+  });
+}
+
+/** A number field whose label holds the checkbox that switches it on (gap check, bridges). */
+function toggledField(label, toggle, checked, field, value) {
+  const wrapper = createNode('div', 'field');
+  const head = checkField(label, toggle, checked);
+  head.classList.add('field-toggle');
+  const input = numberField('', field, value).querySelector('input');
+  input.setAttribute('aria-label', label.replace(/^.* · /, '').replace(', m', '') + ' (m)');
+  wrapper.append(head, input);
+  return wrapper;
+}
+
+function textField(label, field, value) {
+  const wrapper = createNode('label', 'field', label);
+  const input = createNode('input');
+  input.type = 'text';
+  input.maxLength = 20;
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.dataset.field = field;
+  input.value = value;
+  wrapper.append(input);
+  return wrapper;
+}
+
+/** Card look follows its config: type colour, disabled fields, preview, error border. */
+function updateCard(card) {
+  const group = state.parsed.groups.find((candidate) => candidate.sourceGroup === card.dataset.group);
+  const config = state.configs.get(group.sourceGroup);
+  card.dataset.type = group.isExplicitEx ? 'EX' : config.type;
+  card.classList.toggle('off', !config.enabled);
+  card.querySelector('.g-preview').textContent = previewName(group, config);
+  card.querySelectorAll('.group-fields [data-field]').forEach((input) => {
+    const field = input.dataset.field;
+    input.disabled = !config.enabled ||
+      ((field === 'normalStep' || field === 'bridgeDetection') && !config.coordinateGapCheck) ||
+      ((field === 'bridgeMinDistance' || field === 'bridgeApproachMax') && !group.isExplicitEx && (!config.coordinateGapCheck || !config.bridgeDetection));
+  });
+}
+
+function readField(input) {
+  const field = input.dataset.field;
+  if (input.type === 'checkbox') return input.checked;
+  if (field === 'type' || field === 'basePrefix') return input.value.trim();
+  const value = parseNumber(input.value);
+  input.setAttribute('aria-invalid', String(Number.isNaN(value)));
+  return value;
+}
+
+/* ---------- planning and output ---------- */
+
+function recompute() {
+  state.plans = new Map();
+  state.outputs = null;
+  state.errors = [];
+  state.warnings = [];
+  if (!state.parsed) return renderOutput();
+
+  const { plans, errors } = planAll(state.parsed.groups, state.configs);
+  state.plans = plans;
+  state.errors = errors;
+  for (const list of findRepeatedIds(state.parsed.groups)) {
+    if (!state.configs.get(list[0].sourceGroup)?.enabled) continue;
+    state.warnings.push(list[0].pointId + ' appears ' + list.length + ' times (lines ' + list.map((record) => record.lineNumber).join(', ') +
+      '): all copies get the same new name.');
+  }
+  if (errors.length === 0) {
+    try {
+      state.outputs = buildOutputs(state.bytes, state.parsed.groups, plans);
+    } catch (error) {
+      state.errors.push(error.message);
+    }
+  }
+  for (const card of ui.groupList.children) {
+    const name = card.dataset.group;
+    card.classList.toggle('invalid', state.errors.some((message) => message.startsWith(name + ':')));
+  }
+  renderSchematic();
+  renderOutput();
+}
+
+const recomputeSoon = debounce(recompute, 200);
+
+function renderSchematic() {
+  ui.schematic.textContent = '';
+  let shown = 0;
+  state.plans.forEach((plan) => {
+    if (!plan.group.isExplicitEx && plan.sections.length === 0) return;
+    if (plan.group.isExplicitEx && !plan.exPlan) return;
+    const line = schematic(plan);
+    const block = createNode('div', 'schematic-group');
+    const title = createNode('div', 'schematic-title');
+    title.append(createNode('span', '', line.name), createNode('span', 'muted', line.summary));
+    const row = createNode('div', 'mq-line');
+    row.setAttribute('role', 'list');
+    for (const node of line.nodes) {
+      const chip = createNode('span', 'mq-node' + (node.missing ? ' missing' : '') + (node.bridge ? ' bridge' : ''), node.label);
+      chip.title = node.title;
+      chip.setAttribute('role', 'listitem');
+      row.append(chip);
+    }
+    block.append(title, row);
+    ui.schematic.append(block);
+    shown += 1;
+  });
+  ui.lineEmpty.hidden = shown > 0;
+}
+
+function renderList(box, summary, list, title, items) {
+  list.textContent = '';
+  box.hidden = items.length === 0;
+  if (!items.length) return;
+  summary.textContent = title;
+  items.slice(0, MAX_LIST_ITEMS).forEach((item) => list.append(createNode('li', '', item)));
+  if (items.length > MAX_LIST_ITEMS) list.append(createNode('li', '', '… and ' + (items.length - MAX_LIST_ITEMS) + ' more'));
+}
+
+function renderDuplicates() {
+  const groups = state.duplicates;
+  const items = groups.map((group, index) => {
+    const range = duplicateRange(group);
+    return '#' + (index + 1) + ' ' + group.map((point) => point.pointId + ' (line ' + point.lineNumber + ')').join(' ↔ ') +
+      ' · range Y ' + range.y.toFixed(3) + ' m, X ' + range.x.toFixed(3) + ' m';
+  });
+  renderList(ui.duplicatesBox, ui.duplicatesSummary, ui.duplicatesList,
+    plural(groups.length, 'duplicate coordinate group') + ' within ' + state.tolerance + ' m — show details', items);
+  ui.statDuplicates.textContent = String(groups.length);
+  ui.statDuplicates.classList.toggle('warn', groups.length > 0);
+}
+
+function renderOutput() {
+  const parsed = state.parsed;
+  const outputs = state.outputs;
+  const enabledGroups = parsed ? parsed.groups.filter((group) => state.configs.get(group.sourceGroup)?.enabled).length : 0;
+  ui.statRecords.textContent = String(parsed?.records.length ?? 0);
+  ui.statRenamed.textContent = String(outputs?.replacements.length ?? 0);
+  ui.statGroups.textContent = parsed ? enabledGroups + '/' + parsed.groups.length : '0';
+  ui.statGaps.textContent = String(outputs?.skippedMqs ?? 0);
+  ui.statBridges.textContent = String(outputs?.bridgeCount ?? 0);
+  ui.groupSummary.textContent = parsed ? plural(parsed.groups.length, 'group') + ' · ' + enabledGroups + ' enabled' : '';
+
+  renderList(ui.errorsBox, ui.errorsSummary, ui.errorsList, plural(state.errors.length, 'problem') + ' to fix before download', state.errors);
+  const notes = [...state.warnings];
+  if (parsed?.skippedRecords) notes.push(plural(parsed.skippedRecords, 'line') + ' without a .<index> Point ID stay unchanged.');
+  if (parsed?.invalidCoordinates) notes.push(plural(parsed.invalidCoordinates, 'YXZ line') + ' without valid Y/X are not part of the duplicate check.');
+  renderList(ui.warningsBox, ui.warningsSummary, ui.warningsList, plural(notes.length, 'note'), notes);
+
+  const ready = Boolean(outputs);
+  ui.downloadRenamed.disabled = !ready;
+  ui.downloadNormalized.disabled = !ready;
+  ui.downloadReport.disabled = !ready;
+  ui.downloadDuplicates.disabled = !parsed;
+  ui.applyPrefix.disabled = !parsed;
+  ui.clearBtn.disabled = !parsed;
+  renderPreview();
+  if (parsed) announce();
+}
+
+function renderPreview() {
+  ui.previewBody.textContent = '';
+  const message = (text, className = 'empty') => {
+    const row = createNode('tr', className);
+    const cell = createNode('td', '', text);
+    cell.colSpan = 5;
+    row.append(cell);
+    ui.previewBody.append(row);
+  };
+  if (!state.parsed) {
+    ui.resultSummary.textContent = 'No file loaded yet.';
+    return message('Waiting for input…');
+  }
+  if (!state.outputs) {
+    ui.resultSummary.textContent = 'Fix the problems above to see the new names.';
+    return message('No output while there are problems.');
+  }
+  const { replacements } = state.outputs;
+  const corrected = (item) => !item.plan.group.isExplicitEx && isQuadroPrism(item.plan.config.type, item.record.sourceIndex);
+  replacements.slice(0, MAX_PREVIEW_ROWS).forEach((item) => {
+    const row = createNode('tr');
+    const isCorrected = corrected(item) && item.record.height !== null;
+    row.append(
+      createNode('td', '', String(item.record.lineNumber)),
+      createNode('td', 'c-source', item.record.pointId),
+      createNode('td', '', item.normalized),
+      createNode('td', 'c-final', item.newName),
+      createNode('td', isCorrected ? 'corrected' : '', item.record.height === null ? '—'
+        : (item.record.height + (isCorrected ? DEFAULTS.heightOffset : 0)).toFixed(3) + (isCorrected ? ' (−0.04)' : ''))
+    );
+    ui.previewBody.append(row);
+  });
+  if (replacements.length > MAX_PREVIEW_ROWS) message('… ' + (replacements.length - MAX_PREVIEW_ROWS) + ' more row(s) in the download', 'more');
+  ui.resultSummary.textContent = plural(replacements.length, 'record') + ' renamed · ' + plural(state.outputs.correctedHeights, 'height') + ' corrected.';
+}
+
+function announce() {
+  const name = state.file.name;
+  if (state.errors.length) {
+    setStatus(name + ' — ' + plural(state.errors.length, 'problem') + ': ' + state.errors[0], 'error');
+  } else if (state.outputs) {
+    const extra = [];
+    if (state.outputs.skippedMqs) extra.push(plural(state.outputs.skippedMqs, 'MQ') + ' reserved for gaps');
+    if (state.outputs.bridgeCount) extra.push(plural(state.outputs.bridgeCount, 'bridge'));
+    if (state.duplicates.length) extra.push(plural(state.duplicates.length, 'duplicate group'));
+    if (state.warnings.length) extra.push(plural(state.warnings.length, 'note'));
+    setStatus(name + ' — ' + plural(state.outputs.replacements.length, 'Point ID') + ' renamed' + (extra.length ? ' · ' + extra.join(' · ') : '') +
+      '. Check the MQ line, then download.', state.duplicates.length || state.warnings.length ? 'warning' : 'success');
+  }
+}
+
+/* ---------- step 01: file ---------- */
+
+function runDuplicateCheck() {
+  const tolerance = validateTolerance(ui.tolerance.value);
+  ui.tolerance.setAttribute('aria-invalid', String(!tolerance.valid));
+  if (!tolerance.valid) {
+    setStatus(tolerance.message, 'error');
+    return false;
+  }
+  state.tolerance = tolerance.tolerance;
+  state.duplicates = state.parsed ? findDuplicateGroups(state.parsed.points, state.tolerance) : [];
+  renderDuplicates();
+  return true;
+}
+
+async function loadFile(files) {
+  const file = files[0];
+  if (files.length > 1) setStatus('One file at a time: only ' + file.name + ' is loaded.', 'warning');
+  if (!isIpktFileName(file.name)) return setStatus('“' + file.name + '” is not an .ipkt file.', 'error');
+  if (file.size === 0) return setStatus('“' + file.name + '” is empty.', 'error');
+  if (file.size > LIMITS.maxFileSize) return setStatus('“' + file.name + '” is larger than the 10 MB limit.', 'error');
+
+  ui.dropZone.disabled = true;
+  ui.dropZone.setAttribute('aria-busy', 'true');
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const parsed = parseIpkt(bytes);
+    if (parsed.yxzLines === 0) {
+      setStatus('“' + file.name + '” has no |YXZ| point lines. Is it an IPKT file?', 'error');
+      return;
+    }
+    state.file = { name: file.name, size: file.size };
+    state.bytes = bytes;
+    state.parsed = parsed;
+    state.configs = defaultConfigs(parsed.groups, ui.defaultPrefix.value.trim());
+    ui.infoName.textContent = file.name;
+    ui.infoSize.textContent = formatBytes(file.size);
+    ui.infoLines.textContent = parsed.yxzLines + ' (' + parsed.records.length + ' renameable)';
+    ui.fileInfo.hidden = false;
+    ui.dropZone.classList.add('has-file');
+    renderGroups();
+    runDuplicateCheck();
+    recompute();
+    if (parsed.groups.length === 0) {
+      setStatus(file.name + ' — no Point ID ends in .<index> (1–998), so nothing can be renamed. The duplicate check still ran.', 'warning');
+    }
+  } catch (error) {
+    setStatus('Could not read “' + file.name + '”: ' + error.message, 'error');
+  } finally {
+    ui.dropZone.disabled = false;
+    ui.dropZone.setAttribute('aria-busy', 'false');
+  }
+}
+
+function clearAll() {
+  Object.assign(state, { file: null, bytes: null, parsed: null, configs: new Map(), plans: new Map(), outputs: null, errors: [], warnings: [], duplicates: [] });
+  ui.fileInfo.hidden = true;
+  ui.dropZone.classList.remove('has-file');
+  renderGroups();
+  renderSchematic();
+  renderDuplicates();
+  renderOutput();
+  setStatus('Cleared. The file was removed from memory.', 'info');
+}
+
+/* ---------- downloads ---------- */
+
+function download(kind) {
+  if (!state.parsed) return;
+  const base = downloadBase(state.file.name);
+  if (kind === 'duplicates') {
+    const name = base + '_duplicate_coordinates.txt';
+    downloadText(formatDuplicateReport({
+      fileName: state.file.name, generatedAt: reportDate(), tolerance: state.tolerance, points: state.parsed.points,
+      invalidCoordinates: state.parsed.invalidCoordinates, groups: state.duplicates
+    }), name);
+    return setStatus('Download started: ' + name + '.', 'success');
+  }
+  if (!state.outputs) return setStatus('Nothing to download: fix the problems in step 05 first.', 'error');
+  let name;
+  if (kind === 'report') {
+    name = base + '_rename_report.txt';
+    downloadText(formatRenameReport({ fileName: state.file.name, generatedAt: reportDate(), plans: state.plans, outputs: state.outputs }), name);
+  } else {
+    name = base + (kind === 'normalized' ? '_normalized.ipkt' : '_renamed.ipkt');
+    const bytes = kind === 'normalized' ? state.outputs.normalizedBytes : state.outputs.renamedBytes;
+    downloadBlob(new Blob([bytes], { type: 'application/octet-stream' }), name);
+  }
+  setStatus('Download started: ' + name + ' (' + plural(state.outputs.replacements.length, 'record') + ' renamed).', 'success');
+}
+
+/* ---------- events ---------- */
+
+bindDropZone(ui.dropZone, ui.fileInput, loadFile);
+ui.clearBtn.addEventListener('click', clearAll);
+
+function onGroupEdit(event) {
+  const input = event.target.closest('[data-field]');
+  const card = event.target.closest('.group-card');
+  if (!input || !card || !state.parsed) return;
+  const config = state.configs.get(card.dataset.group);
+  config[input.dataset.field] = readField(input);
+  updateCard(card);
+  recomputeSoon();
+}
+ui.groupList.addEventListener('input', onGroupEdit);
+ui.groupList.addEventListener('change', onGroupEdit);
+
+ui.applyPrefix.addEventListener('click', () => {
+  const prefix = ui.defaultPrefix.value.trim();
+  saveSettings();
+  if (!state.parsed) return;
+  for (const card of ui.groupList.children) {
+    const group = state.parsed.groups.find((candidate) => candidate.sourceGroup === card.dataset.group);
+    const value = group.isExplicitEx ? (prefix || group.exBaseGroup) : prefix;
+    state.configs.get(group.sourceGroup).basePrefix = value;
+    card.querySelector('[data-field="basePrefix"]').value = value;
+    updateCard(card);
+  }
+  recompute();
+});
+ui.defaultPrefix.addEventListener('input', debounce(saveSettings, 300));
+ui.defaultPrefix.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') ui.applyPrefix.click();
+});
+ui.tolerance.addEventListener('input', debounce(() => {
+  if (runDuplicateCheck()) {
+    saveSettings();
+    if (state.parsed) renderOutput();
+  }
+}, 250));
+
+ui.downloadRenamed.addEventListener('click', () => download('renamed'));
+ui.downloadNormalized.addEventListener('click', () => download('normalized'));
+ui.downloadReport.addEventListener('click', () => download('report'));
+ui.downloadDuplicates.addEventListener('click', () => download('duplicates'));
+
+/* ---------- start ---------- */
+initTheme();
+loadSettings();
+renderGroups();
+renderSchematic();
+renderOutput();
+ui.dropZone.setAttribute('aria-busy', 'false');
+</script>
+</body>
+</html>

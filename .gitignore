@@ -1,0 +1,19 @@
+# Survey data: never commit real coordinates (DESIGN_SYSTEM.md R8)
+*.ipkt
+*.IPKT
+*.txt
+*.TXT
+*.csv
+*.CSV
+*.kml
+*.KML
+private/
+# Synthetic samples are the only survey-format data in the repository
+!tools/*/samples/
+!tools/*/samples/*
+
+# Generated
+tools/*/copies/
+node_modules/
+.DS_Store
+*.log

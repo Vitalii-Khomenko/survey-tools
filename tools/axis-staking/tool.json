@@ -1,0 +1,6 @@
+{
+  "name": "axis-staking",
+  "title": "Axis Staking",
+  "version": "0.5.0",
+  "summary": "Fits a road plane to measured edge points and stakes monitoring points on cross axes."
+}

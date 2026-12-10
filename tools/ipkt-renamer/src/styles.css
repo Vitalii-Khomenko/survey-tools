@@ -1,0 +1,81 @@
+/* IPKT renamer — tool-specific rules. Tokens and shared components: shared/ui.css. */
+:root {
+  /* project data roles (DESIGN_SYSTEM.md §2) */
+  --c-g: #0891b2;     /* rail path G */
+  --c-pp: #7c3aed;    /* prism path P */
+  --c-q: #d97706;     /* quadro Q / QL */
+  --c-ex: #db2777;    /* EX points */
+  --c-final: #059669; /* final MQ name */
+}
+:root[data-theme="dark"] {
+  --c-g: #22d3ee;
+  --c-pp: #a78bfa;
+  --c-q: #fbbf24;
+  --c-ex: #f472b6;
+  --c-final: #34d399;
+}
+
+.format-hint code { color: var(--accent); }
+
+.tag-g { background: var(--c-g); color: var(--on-accent); }
+.tag-pp { background: var(--c-pp); }
+.tag-q { background: var(--c-q); color: #1a1000; }
+.tag-ex { background: var(--c-ex); }
+
+.type-guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--border); }
+.type-guide div { padding: 8px 12px; background: var(--panel-2); min-width: 0; }
+.type-guide dt { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 600; }
+.type-guide dd { margin: 2px 0 0; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+
+/* ---------- group cards (step 03) ---------- */
+.group-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 10px; }
+.group-card {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px;
+  border: 1px solid var(--border); border-left: 3px solid var(--c-type, var(--border-strong)); border-radius: 8px; background: var(--panel-2);
+}
+.group-card[data-type="G"] { --c-type: var(--c-g); }
+.group-card[data-type="P"] { --c-type: var(--c-pp); }
+.group-card[data-type="Q"], .group-card[data-type="QL"] { --c-type: var(--c-q); }
+.group-card[data-type="EX"] { --c-type: var(--c-ex); }
+.group-card.off { opacity: 0.55; }
+.group-card.invalid { border-color: color-mix(in srgb, var(--err) 55%, var(--border)); }
+.group-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.group-head .check { align-self: auto; min-height: 32px; }
+.g-name { font-family: var(--mono); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.g-meta { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.g-preview { margin-left: auto; font-family: var(--mono); font-size: 0.78rem; color: var(--c-final); overflow-wrap: anywhere; }
+.group-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.group-fields .field-toggle { align-self: auto; min-height: 0; gap: 6px; font-size: 0.74rem; font-weight: 500; white-space: nowrap; overflow: hidden; }
+.group-fields .field-toggle input { width: 14px; height: 14px; min-height: 14px; }
+.group-fields .field { font-size: 0.74rem; }
+.group-fields input, .group-fields select { min-height: 36px; padding: 6px 8px; font-size: 0.85rem; }
+.group-note { margin: 0; font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- MQ line (step 04) ---------- */
+.schematic { display: flex; flex-direction: column; gap: 12px; }
+.schematic-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.schematic-title { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.78rem; }
+.schematic-title .muted { font-size: 0.75rem; }
+.mq-line { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0 8px; }
+.mq-node {
+  flex: none; padding: 3px 6px; border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border)); border-radius: 4px;
+  background: var(--accent-soft); color: var(--text); font-family: var(--mono); font-size: 0.7rem; font-style: normal; white-space: nowrap;
+}
+.mq-node.missing { border-style: dashed; border-color: var(--border-strong); background: transparent; color: var(--muted); }
+.mq-node.bridge { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.mq-node.mini { display: inline-block; width: 14px; height: 10px; padding: 0; }
+
+/* ---------- preview ---------- */
+.preview th.h-final, .preview td.c-final { color: var(--c-final); }
+.preview td.c-source { color: var(--c-p); }
+.preview td.corrected { color: var(--c-z); }
+
+@media (max-width: 520px) {
+  .group-list { grid-template-columns: 1fr; }
+  .type-guide { grid-template-columns: 1fr; }
+  .group-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g-preview { margin-left: 0; flex-basis: 100%; }
+  .legend { margin-left: 0; flex-basis: 100%; }
+}
