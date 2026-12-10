@@ -29,7 +29,13 @@ const SCENES = {
       field('2505.1', 'type', 'Q') + field('2505.1', 'pathNumber', '1') + field('2505.1', 'basePrefix', '3570') +
       field('G101', 'bridgeDetection', true) + ' return true; })()'
   },
-  'coordinate-converter': { setup: '(() => { document.getElementById("sampleBtn").click(); return true; })()' }
+  'coordinate-converter': { setup: '(() => { document.getElementById("sampleBtn").click(); return true; })()' },
+  geopoint: { input: '#lqpFile', files: (t) => [sample(t, 'synthetic.lqp')], setup: '(() => { document.getElementById("showFile2").click(); return true; })()' },
+  inclinometers: {
+    input: '#invFile',
+    files: (t) => [sample(t, 'synthetic-inventory.json')],
+    setup: '(() => { document.querySelector(\'#dialogButtons button[data-value="true"]\').click(); document.getElementById("toast").classList.remove("on"); return true; })()'
+  }
 };
 
 async function shoot(browser, tool, scene, theme, width, mobile) {

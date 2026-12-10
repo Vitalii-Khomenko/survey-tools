@@ -199,7 +199,7 @@ Disabled: `opacity .4`, `cursor: not-allowed`. Buttons are disabled until they c
 ## 5. Behaviour standards
 
 1. **Theme**: follow `prefers-color-scheme` until the user toggles, then keep the choice in `localStorage` under `surveyTools.theme` (shared by all tools; `initTheme()` in `shared/ui.js`). The template sets `<html data-theme="dark">` so there is no flash.
-2. **Persistence**: remember settings automatically under `surveyTools.<tool>.settings` (`storageGet` / `storageSet`). No "Save settings" button. Never store file contents or coordinates.
+2. **Persistence**: remember settings automatically under `surveyTools.<tool>.settings` (`storageGet` / `storageSet`). No "Save settings" button. Never store file contents or coordinates. Exception: a tool whose purpose is a working document kept between visits (today `inclinometers`: sensor inventory, search session, lists) may store it under `surveyTools.<tool>.*`, must say so in its specification and README, and must offer a backup file; coordinates are never stored.
 3. **Live update**: re-compute on `input` with a debounce of 200–300 ms. A download always matches what is on the screen; while the result is invalid, the download buttons are disabled and the status line says why.
 4. **Download names**: `<input-base>[_<suffix>].<ext>`, sanitised, max 120 characters. Add a suffix whenever the content is a subset or a different system (e.g. `_1-20`, `_wgs84`).
 5. **Keyboard**: everything works with Tab and Enter, `:focus-visible` ring on every control, Enter in a file name or range field downloads. Tabs (`.tabs`) move with the arrow keys.

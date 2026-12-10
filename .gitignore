@@ -7,6 +7,12 @@
 *.CSV
 *.kml
 *.KML
+*.lqp
+*.LQP
+*.json
+!tool.json
+!tools/*/tool.json
+!package.json
 private/
 # Synthetic samples are the only survey-format data in the repository
 !tools/*/samples/

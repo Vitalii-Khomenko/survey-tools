@@ -1,0 +1,19 @@
+Sensor Box Layout
+Source file: synthetic-sensors.txt
+Exported at: 2026-05-20T12:00:00.000Z
+Total sensors: 40
+Duplicate sensors ignored: 59140, 273686
+Box capacity: 24 sensors (3 rows x 8)
+Orientation: vertical box, rows increase from left to right
+Print layout: 2 boxes per line
+
+Box 1                                 Box 2
+Position   Row 1    Row 2    Row 3    Position   Row 1    Row 2    Row 3
+       1   34237    52729    62230           1   97907   430521   ------
+       2   36222    54503    66815           2   98179   452697   ------
+       3   37817    54889    71221           3   98395   568015   ------
+       4   38309    56279    75097           4  273686   624743   ------
+       5   40637    58025    79941           5  372743   628831   ------
+       6   40730    59140    81297           6  379456   634865   ------
+       7   50051    60635    89297           7  415779   646065   ------
+       8   51052    62106    97381           8  418089   670614   ------

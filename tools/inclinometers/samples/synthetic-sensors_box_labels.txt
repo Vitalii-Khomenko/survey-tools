@@ -1,0 +1,17 @@
+Printable Box Labels
+Source file: synthetic-sensors.txt
+Exported at: 2026-05-20T12:00:00.000Z
+
+================================
+BOX 1
+Sensors: 34237 - 97381
+Count: 24 / 24
+Rows: 3 rows x 8
+================================
+
+================================
+BOX 2
+Sensors: 97907 - 670614
+Count: 16 / 24
+Rows: 3 rows x 8
+================================

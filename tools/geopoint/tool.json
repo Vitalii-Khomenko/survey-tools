@@ -1,0 +1,6 @@
+{
+  "name": "geopoint",
+  "title": "Geopoint",
+  "version": "2.0.0",
+  "summary": "Total-station protocols: extract File1 (Hz/V/distance) and File2 (coordinates) from a .lqp, compute a free station, and find points with the same coordinates but different names."
+}

@@ -1,0 +1,21 @@
+{
+  "exportedAt": "2026-05-20T12:00:00.000Z",
+  "trackColors": [
+    {
+      "name": "U1",
+      "color": "#e53935"
+    },
+    {
+      "name": "u2",
+      "color": "#1ec47c"
+    },
+    {
+      "name": "X9",
+      "color": "red"
+    },
+    {
+      "name": "N1",
+      "color": "#ffd600"
+    }
+  ]
+}

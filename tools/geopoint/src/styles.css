@@ -1,0 +1,23 @@
+/* Geopoint: tool-specific styles on top of shared/ui.css. */
+
+.inline-field { flex-direction: row; align-items: center; gap: 8px; }
+.inline-field input { width: 9ch; min-height: 34px; font-family: var(--mono); }
+.drop-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.refs-scroll { max-height: 300px; }
+.preview .num { text-align: right; }
+.preview.ids td:first-child { width: auto; text-align: left; color: var(--text); }
+.preview tr.design td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.preview td input[type="checkbox"] { vertical-align: middle; }
+.solution { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1px; margin: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--border); }
+.solution:empty { display: none; }
+.solution div { padding: 8px 12px; background: var(--panel-2); min-width: 0; }
+.solution dt { font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.solution dd { margin: 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+.warn-text { color: var(--warn); }
+#panel-names textarea { font-family: var(--mono); min-height: 180px; }
+
+@media (max-width: 520px) {
+  .drop-pair { grid-template-columns: 1fr; }
+  .panel-head .inline-field { width: 100%; justify-content: space-between; }
+}
+.drop-zone.compact { min-height: 0; padding: 14px 16px; }

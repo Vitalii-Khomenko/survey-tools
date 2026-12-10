@@ -9,7 +9,7 @@ Instructions for coding agents working in this repository.
 ## Rules
 
 - UI follows `DESIGN_SYSTEM.md` (Technical UI). Layout, names, commands and CI follow its §10. Change the standard there first, then every tool in the same commit.
-- One tool = one function. Do not merge tools or add features beyond the tool's specification without the owner's approval.
+- One tool = one function. Do not merge tools or add features beyond the tool's specification without the owner's approval. A tool may show the steps of one workflow as tabs (`geopoint`, `inclinometers`, merged at the owner's request); each tab still follows the tool's specification.
 - `tools/<name>/src/core.js` has no DOM access; all rules live there and are unit-tested in Node. `app.js` only wires the DOM.
 - Shared code goes to `shared/` (`ui.css`, `ui.js`, `test-kit.mjs`). Top-level names of `shared/ui.js`, `core.js` and `app.js` share one script scope and must not collide (the build fails).
 - Never edit `apps/*.html` by hand. The CSP pins the inline code by SHA-256 hash, so a stale or edited file blocks the whole app. Run `npm run check` (build + all tests) before committing; CI runs `npm run verify`.
