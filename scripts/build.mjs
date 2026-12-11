@@ -85,7 +85,7 @@ function topLevelNames(script) {
 const read = async (path) => (await readFile(path, 'utf8')).replace(/\r\n?/g, '\n');
 
 // One classic script from ES modules, one stylesheet, a CSP that pins both by hash, placeholders filled.
-function assemble(name, { template, styles, modules, version, extraCsp = {}, values = {} }) {
+function assemble(name, { template, styles, modules, version, extraCsp = {}, connect = null, values = {} }) {
   const script = modules.map(bundleModule).join('\n\n').replaceAll('</script', '<\\/script') + '\n';
   const style = styles.map((part) => part.trim()).join('\n\n') + '\n';
 
@@ -95,6 +95,7 @@ function assemble(name, { template, styles, modules, version, extraCsp = {}, val
 
   const policy = structuredClone(BASE_CSP);
   for (const [directive, sources] of Object.entries(extraCsp)) policy[directive].push(...sources);
+  if (connect) policy['connect-src'] = connect;
   policy['script-src'] = ["'sha256-" + sha256(script) + "'"];
   policy['style-src'] = ["'sha256-" + sha256(style) + "'"];
   const csp = Object.keys(policy).sort().map((directive) => directive + ' ' + policy[directive].join(' ')).join('; ');
@@ -206,6 +207,8 @@ export async function buildHub() {
     styles: [sharedStyles, styles],
     modules: [sharedScript, app],
     version: manifest.version,
+    // The Download buttons read the tools from the hub's own site (hub/app.js). Same origin only.
+    connect: ["'self'"],
     values: { __TOOLS__: cards.join('\n'), __COUNT__: String(manifest.tools.length) }
   });
   checkLinks('hub', output, (target) => /^apps\/[a-z0-9-]+\.html$/.test(target));

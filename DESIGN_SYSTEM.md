@@ -319,7 +319,7 @@ survey-tools/
 | R7 | **Shared first**: a component used by two tools moves to `shared/`. Tool CSS overrides shared rules, including shared media queries: repeat responsive rules in the tool's own `@media` block when it changes a shared component. |
 | R8 | **`.gitignore`** ignores survey formats (`*.txt`, `*.csv`, `*.ipkt` …), `private/`, generated copies, `node_modules/`, and re-includes only `tools/*/samples/`. Real data never enters the repository. |
 | R9 | Changing this layout means changing this file first, then every tool in the same commit. |
-| R10 | **Hub**: every tool has a card in `hub/hub.json` (the build fails otherwise) and the hub is rebuilt with every build. Links may point only to `data:`, `#…`, `../index.html` (tools → hub) and `apps/<name>.html` (hub → tools). GitHub Pages serves `main` `/`: <https://vitalii-khomenko.github.io/survey-tools/>. |
+| R10 | **Hub**: every tool has a card in `hub/hub.json` (the build fails otherwise) and the hub is rebuilt with every build. Its **Download** buttons read `apps/<name>.html` from the hub's own site and save it as a Blob (a bare `<a download>` opens the tool on `file://` pages and in some mobile browsers), so the hub alone has `connect-src 'self'`; every tool keeps `'none'`. Opened from disk, Download explains that the file is already in `apps/`. Links may point only to `data:`, `#…`, `../index.html` (tools → hub) and `apps/<name>.html` (hub → tools). GitHub Pages serves `main` `/`: <https://vitalii-khomenko.github.io/survey-tools/>. |
 
 ---
 

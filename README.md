@@ -60,6 +60,7 @@ Each tool folder has a README with a quick start, the input and output formats, 
 ## Privacy and security
 
 - **Everything runs in the browser tab.** There is no backend. Every app has a strict Content Security Policy that blocks network connections, forms, frames and workers, and allows its inline script and style only by SHA-256 hash.
+- **The start page** downloads a tool by reading it from this same site (so the file is saved, not opened). It connects nowhere else; the tools themselves connect nowhere.
 - **One exception:** the coordinate converter can show a map. Map images load from Esri (OpenStreetMap as a fallback) **only after you press *Load map***; your point list is never sent.
 - File contents are shown as text only, never as HTML. Settings such as the theme are kept in the browser's local storage; file contents and coordinates are not. The one exception is *Inclinometers*, which keeps its sensor inventory and search session there on purpose (and in the files you save), so a reload in the field loses nothing.
 - All samples, tests and screenshots use **synthetic coordinates**.

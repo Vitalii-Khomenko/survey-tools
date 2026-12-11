@@ -1,6 +1,6 @@
 {
   "title": "survey-tools",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "summary": "Small offline browser tools for survey data: IPKT conversion and renaming, point grouping, coordinate conversion, axis staking, total-station protocols, inclinometer sensors.",
   "tools": [
     { "name": "ipkt-converter", "label": "IPKT → TXT", "glyph": "⇥", "kind": "Convert", "tags": [".ipkt", "→ .txt", "batch"] },

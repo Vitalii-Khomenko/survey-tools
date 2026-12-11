@@ -26,7 +26,9 @@ for (const name of [...tools, 'index']) {
 
     assert.ok(csp.includes("script-src 'sha256-" + sha256(scripts[0]) + "'"), 'script hash matches');
     assert.ok(csp.includes("style-src 'sha256-" + sha256(styles[0]) + "'"), 'style hash matches');
-    for (const directive of ["default-src 'none'", "connect-src 'none'", "form-action 'none'", "base-uri 'none'", "object-src 'none'"]) {
+    // Only the hub may connect, and only to its own site (the Download buttons fetch apps/<name>.html).
+    assert.ok(csp.includes(name === 'index' ? "connect-src 'self';" : "connect-src 'none'"), 'connect-src');
+    for (const directive of ["default-src 'none'", "form-action 'none'", "base-uri 'none'", "object-src 'none'"]) {
       assert.ok(csp.includes(directive), 'CSP keeps ' + directive);
     }
     assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
