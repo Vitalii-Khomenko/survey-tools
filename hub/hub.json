@@ -1,0 +1,14 @@
+{
+  "title": "survey-tools",
+  "version": "1.0.0",
+  "summary": "Small offline browser tools for survey data: IPKT conversion and renaming, point grouping, coordinate conversion, axis staking, total-station protocols, inclinometer sensors.",
+  "tools": [
+    { "name": "ipkt-converter", "label": "IPKT → TXT", "glyph": "⇥", "kind": "Convert", "tags": [".ipkt", "→ .txt", "batch"] },
+    { "name": "ipkt-renamer", "label": "IPKT → MQ", "glyph": "✎", "kind": "Rename", "tags": [".ipkt", "MQ names", "checks"] },
+    { "name": "point-grouping", "label": "Points → Groups", "glyph": "⊞", "kind": "Group & export", "tags": [".txt", "→ .txt / .csv"] },
+    { "name": "coordinate-converter", "label": "GK ⇄ WGS84", "glyph": "⊕", "kind": "Coordinates", "tags": ["GK", "SWEREF99", "WGS84", "KML"] },
+    { "name": "axis-staking", "label": "Axis Staking", "glyph": "⟂", "kind": "Calculate", "tags": ["road plane", "cross axes"] },
+    { "name": "geopoint", "label": "Geopoint", "glyph": "◎", "kind": "Total station", "tags": [".lqp", "free station", "duplicates"] },
+    { "name": "inclinometers", "label": "Inclinometers", "glyph": "∠", "kind": "Sensors", "tags": ["inventory", "finder", "boxes"] }
+  ]
+}

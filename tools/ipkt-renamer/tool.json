@@ -1,6 +1,6 @@
 {
   "name": "ipkt-renamer",
   "title": "IPKT renamer",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "summary": "Renames field Point IDs in IPKT files to MQ names (G, P, Q, QL, EX) with gap, bridge and duplicate checks."
 }

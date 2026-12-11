@@ -1,8 +1,9 @@
 // Test runner (DESIGN_SYSTEM.md §10): finds the test files and hands them to node:test.
 //
-//   node scripts/test.mjs                    unit + build + E2E tests of every tool
+//   node scripts/test.mjs                    unit + build + E2E tests of every tool and the hub
 //   node scripts/test.mjs unit [tool…]       tests/*.test.mjs and tools/<tool>/tests/*.test.mjs except e2e
-//   node scripts/test.mjs e2e [tool…]        tools/<tool>/tests/e2e.test.mjs (real browsers)
+//   node scripts/test.mjs e2e [tool…]        tests/e2e.test.mjs (hub) and tools/<tool>/tests/e2e.test.mjs (real browsers)
+// The root tests/ (build rules, hub) run only when no tool is named.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
@@ -25,9 +26,9 @@ async function testFiles(directory) {
 }
 
 const files = [];
-if (kind !== 'e2e' && !args.length) files.push(...await testFiles(resolve(root, 'tests')));
-for (const name of selected) {
-  for (const file of await testFiles(resolve(root, 'tools', name, 'tests'))) {
+const directories = [...(args.length ? [] : [resolve(root, 'tests')]), ...selected.map((name) => resolve(root, 'tools', name, 'tests'))];
+for (const directory of directories) {
+  for (const file of await testFiles(directory)) {
     const isE2e = file.endsWith('e2e.test.mjs');
     if (kind === 'all' || (kind === 'e2e') === isE2e) files.push(file);
   }

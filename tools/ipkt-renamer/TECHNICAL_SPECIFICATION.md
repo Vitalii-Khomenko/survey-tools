@@ -1,6 +1,6 @@
 # Technical Specification
 
-> IPKT → MQ (IPKT renamer) · v2.0.0 · Code, comments, UI text and documents are in English.
+> IPKT → MQ (IPKT renamer) · v2.0.1 · Code, comments, UI text and documents are in English.
 
 ## 1. Goal
 

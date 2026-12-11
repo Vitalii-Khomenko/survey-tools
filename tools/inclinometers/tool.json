@@ -1,6 +1,6 @@
 {
   "name": "inclinometers",
   "title": "Inclinometers",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "summary": "Inclinometer sensors: inventory by box with undo and self-saving HTML, sensor finder with search log, box sorting and manual lists."
 }

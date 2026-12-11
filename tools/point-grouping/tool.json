@@ -1,6 +1,6 @@
 {
   "name": "point-grouping",
   "title": "Point Grouping",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "summary": "Merges point lists, groups points by name and exports the selected groups as TXT or CSV."
 }

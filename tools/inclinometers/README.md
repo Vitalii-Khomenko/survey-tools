@@ -7,7 +7,7 @@
 One page for the office and the field: keep the sensor inventory of a gateway (boxes with slots 1–12, 15–26 and a spare), find where a sensor is installed, sort a loose list into boxes, and type quick lists. Single HTML file · zero dependencies · your data never leaves the device.
 
 [![check](https://github.com/Vitalii-Khomenko/survey-tools/actions/workflows/check.yml/badge.svg)](https://github.com/Vitalii-Khomenko/survey-tools/actions/workflows/check.yml)
-![version](https://img.shields.io/badge/version-2.0.0-22d3ee?style=flat-square)
+![version](https://img.shields.io/badge/version-2.0.1-22d3ee?style=flat-square)
 ![runtime](https://img.shields.io/badge/runtime-browser-0d1117?style=flat-square)
 ![dependencies](https://img.shields.io/badge/dependencies-0-34d399?style=flat-square)
 ![network](https://img.shields.io/badge/network-none-a78bfa?style=flat-square)

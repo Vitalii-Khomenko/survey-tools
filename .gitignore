@@ -13,6 +13,7 @@
 !tool.json
 !tools/*/tool.json
 !package.json
+!hub/hub.json
 private/
 # Synthetic samples are the only survey-format data in the repository
 !tools/*/samples/

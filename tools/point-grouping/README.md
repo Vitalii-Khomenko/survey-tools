@@ -7,7 +7,7 @@
 Drop plain-text point files, get the points grouped by name, untick what you do not need, and download a clean TXT or CSV. Single HTML file · zero dependencies · nothing leaves your device.
 
 [![check](https://github.com/Vitalii-Khomenko/survey-tools/actions/workflows/check.yml/badge.svg)](https://github.com/Vitalii-Khomenko/survey-tools/actions/workflows/check.yml)
-![version](https://img.shields.io/badge/version-4.1.0-22d3ee?style=flat-square)
+![version](https://img.shields.io/badge/version-4.1.1-22d3ee?style=flat-square)
 ![runtime](https://img.shields.io/badge/runtime-browser-0d1117?style=flat-square)
 ![dependencies](https://img.shields.io/badge/dependencies-0-34d399?style=flat-square)
 ![network](https://img.shields.io/badge/network-none-a78bfa?style=flat-square)

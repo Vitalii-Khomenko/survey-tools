@@ -7,7 +7,7 @@
 Drop a SmartWorx quality protocol (`.lqp`) and get File1 (Hz / V / distance) and File2 (east / north / height). Compute a free station from observations and known points, and find points that share coordinates but not names. Single HTML file · zero dependencies · your files never leave the device.
 
 [![check](https://github.com/Vitalii-Khomenko/survey-tools/actions/workflows/check.yml/badge.svg)](https://github.com/Vitalii-Khomenko/survey-tools/actions/workflows/check.yml)
-![version](https://img.shields.io/badge/version-2.0.0-22d3ee?style=flat-square)
+![version](https://img.shields.io/badge/version-2.0.1-22d3ee?style=flat-square)
 ![runtime](https://img.shields.io/badge/runtime-browser-0d1117?style=flat-square)
 ![dependencies](https://img.shields.io/badge/dependencies-0-34d399?style=flat-square)
 ![network](https://img.shields.io/badge/network-none-a78bfa?style=flat-square)

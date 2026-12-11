@@ -1,6 +1,6 @@
 # Technical UI — Design System
 
-> Version 2.0 · Applies to every tool in [`survey-tools`](https://github.com/Vitalii-Khomenko/survey-tools). Shared implementation: `shared/ui.css`, `shared/ui.js`, `shared/test-kit.mjs`.
+> Version 2.1 · Applies to every tool in [`survey-tools`](https://github.com/Vitalii-Khomenko/survey-tools). Shared implementation: `shared/ui.css`, `shared/ui.js`, `shared/test-kit.mjs`.
 
 The house style for small offline web tools: survey converters, calculators, field utilities. Each tool is a single-file HTML app that opens in any browser, works without internet, and never uploads data.
 
@@ -125,7 +125,9 @@ Do not load web fonts. The stacks fall back to system fonts.
 Class names are part of the standard. Use them as written.
 
 ### 4.1 Topbar
-`header.topbar > .brand (.brand-mark ◈ + h1 + .brand-sub) + .topbar-right (.badge + theme button)`
+`header.topbar > .brand (.home-link + .brand-mark ◈ + h1 + .brand-sub) + .topbar-right (.badge + theme button)`
+
+- `.home-link` (`← TOOLS`, only `←` at ≤ 520px) leads to the hub, `../index.html`. **The build writes it** into the template's `.brand`; templates do not contain it.
 
 - `.brand-mark`: 40×40 square, `--accent-soft` fill, 35 % accent border, glyph `◈` in `--accent`.
 - Title pattern: `INPUT → OUTPUT` or a short tool name in mono. Subtitle: what the tool is, in caps.
@@ -257,7 +259,8 @@ Writing style: short sentences, active voice, present tense. Units after numbers
 - [ ] `app.js` imports the shared helpers from `../../../shared/ui.js`; `styles.css` holds only what the tool adds.
 - [ ] The drop zone loads and processes in one step (P2). One `.primary` button; a preview plus counters.
 - [ ] Dark and light themes checked, plus mobile at 375 px.
-- [ ] `npm run check` passes; `apps/<name>.html` committed; the root README catalogue lists the tool.
+- [ ] A card in `hub/hub.json` (label, glyph, kind, tags).
+- [ ] `npm run check` passes; `apps/<name>.html` and `index.html` committed; the root README catalogue lists the tool.
 
 ---
 
@@ -268,18 +271,24 @@ One repository, one folder per tool, one build, one test runner, one CI. Someone
 ```
 survey-tools/
 ├── .github/workflows/check.yml   CI: verify → unit + build tests → E2E (Chromium + Firefox)
+├── index.html                    the hub: start page with a card per tool, built from hub/, committed (GitHub Pages)
+├── .nojekyll                     GitHub Pages serves the files as they are
 ├── apps/
 │   └── <name>.html               built single-file releases, committed (the downloads)
+├── hub/
+│   ├── hub.json                  { title, version, summary, tools: [{ name, label, glyph, kind, tags }] } — card order
+│   └── template.html · styles.css · app.js
 ├── shared/
 │   ├── ui.css                    tokens (§2) and components (§4) for every tool
 │   ├── ui.js                     theme, status line, storage, downloads, clipboard, drop zone, createNode, debounce
 │   └── test-kit.mjs              E2E drivers (Chromium over CDP, Firefox over WebDriver BiDi) and standard checks
 ├── scripts/
-│   ├── build.mjs                 tools/<name>/src + shared/ → apps/<name>.html, CSP hashes, --check
+│   ├── build.mjs                 tools/<name>/src + shared/ → apps/<name>.html, hub/ → index.html, CSP hashes, --check
 │   ├── test.mjs                  runs unit / e2e / all tests, optionally for some tools only
 │   └── screenshots.mjs           docs/ screenshots from the samples (Chromium)
 ├── tests/
-│   └── build.test.mjs            every app: up to date, hashes, CSP, no innerHTML / eval / inline handlers
+│   ├── build.test.mjs            every page: up to date, hashes, CSP, no innerHTML / eval / inline handlers, hub links
+│   └── e2e.test.mjs              the hub in Chromium + Firefox: cards, links both ways, shared theme
 ├── tools/
 │   └── <name>/
 │       ├── tool.json             { name, title, version, summary, csp? }
@@ -310,6 +319,7 @@ survey-tools/
 | R7 | **Shared first**: a component used by two tools moves to `shared/`. Tool CSS overrides shared rules, including shared media queries: repeat responsive rules in the tool's own `@media` block when it changes a shared component. |
 | R8 | **`.gitignore`** ignores survey formats (`*.txt`, `*.csv`, `*.ipkt` …), `private/`, generated copies, `node_modules/`, and re-includes only `tools/*/samples/`. Real data never enters the repository. |
 | R9 | Changing this layout means changing this file first, then every tool in the same commit. |
+| R10 | **Hub**: every tool has a card in `hub/hub.json` (the build fails otherwise) and the hub is rebuilt with every build. Links may point only to `data:`, `#…`, `../index.html` (tools → hub) and `apps/<name>.html` (hub → tools). GitHub Pages serves `main` `/`: <https://vitalii-khomenko.github.io/survey-tools/>. |
 
 ---
 

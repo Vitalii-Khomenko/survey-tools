@@ -1,6 +1,6 @@
 # Technical Specification
 
-> GK ⇄ WGS84 (Coordinate converter) · v2.0.0 · Code, comments, UI text and documents are in English.
+> GK ⇄ WGS84 (Coordinate converter) · v2.0.1 · Code, comments, UI text and documents are in English.
 
 ## 1. Goal
 

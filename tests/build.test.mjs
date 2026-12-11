@@ -1,19 +1,22 @@
-// Every app: built from its sources, self-contained, CSP-hashed, valid JavaScript (DESIGN_SYSTEM.md §7).
+// Every app and the hub: built from their sources, self-contained, CSP-hashed, valid JavaScript (DESIGN_SYSTEM.md §7).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { artifactPath, buildTool, listTools, readManifest } from '../scripts/build.mjs';
+import { artifactPath, buildPage, listTools, readHubManifest, readManifest } from '../scripts/build.mjs';
 
 const sha256 = (value) => createHash('sha256').update(value, 'utf8').digest('base64');
 
-for (const name of await listTools()) {
-  test(name + ': committed app matches its sources and passes the page rules', async () => {
-    const html = await buildTool(name);
-    const committed = await readFile(artifactPath(name), 'utf8').catch(() => '');
-    assert.ok(committed === html, 'apps/' + name + '.html is stale: run npm run build');
+const tools = await listTools();
 
-    const manifest = await readManifest(name);
+for (const name of [...tools, 'index']) {
+  const label = name === 'index' ? 'index.html' : 'apps/' + name + '.html';
+  test(label + ': committed page matches its sources and passes the page rules', async () => {
+    const html = await buildPage(name);
+    const committed = await readFile(artifactPath(name), 'utf8').catch(() => '');
+    assert.ok(committed === html, label + ' is stale: run npm run build');
+
+    const manifest = name === 'index' ? await readHubManifest() : await readManifest(name);
     const styles = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((match) => match[1]);
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
     const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)?.[1];
@@ -38,5 +41,15 @@ for (const name of await listTools()) {
     assert.equal(/\beval\(|new Function\(/.test(scripts[0]), false);
 
     assert.doesNotThrow(() => new Function(scripts[0]), 'the joined script is valid JavaScript');
+
+    // The hub links every tool; every tool links back to the hub, and nothing else leaves the page.
+    if (name === 'index') {
+      for (const tool of tools) {
+        assert.ok(html.includes('href="apps/' + tool + '.html"'), 'hub links ' + tool);
+        assert.ok(html.includes('download="' + tool + '.html"'), 'hub offers ' + tool + ' for download');
+      }
+    } else {
+      assert.equal(html.split('href="../index.html"').length, 2, 'one link back to the hub');
+    }
   });
 }

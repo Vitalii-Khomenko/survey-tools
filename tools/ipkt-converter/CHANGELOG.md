@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.1 — 2026-12-11
+
+### Added
+- **Link back to the start page.** A small `← Tools` button left of the brand mark opens the survey-tools hub (`index.html`, also at <https://vitalii-khomenko.github.io/survey-tools/>). On a phone it shows only `←`. Nothing else in the tool changed.
+
 ## 3.2.0 — 2026-12-10
 
 ### Changed

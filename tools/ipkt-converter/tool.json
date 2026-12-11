@@ -1,6 +1,6 @@
 {
   "name": "ipkt-converter",
   "title": "IPKT → TXT converter",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "summary": "Converts fixed-width IPKT survey files to clean point lists (TXT), one file or a merged batch."
 }

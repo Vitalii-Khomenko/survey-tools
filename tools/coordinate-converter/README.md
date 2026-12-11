@@ -7,7 +7,7 @@
 Paste or import points, get WGS84 (or GK / SWEREF99) at once, and download TXT or KML. A map is available on request. Single HTML file · zero dependencies · your points never leave the device.
 
 [![check](https://github.com/Vitalii-Khomenko/survey-tools/actions/workflows/check.yml/badge.svg)](https://github.com/Vitalii-Khomenko/survey-tools/actions/workflows/check.yml)
-![version](https://img.shields.io/badge/version-2.0.0-22d3ee?style=flat-square)
+![version](https://img.shields.io/badge/version-2.0.1-22d3ee?style=flat-square)
 ![runtime](https://img.shields.io/badge/runtime-browser-0d1117?style=flat-square)
 ![dependencies](https://img.shields.io/badge/dependencies-0-34d399?style=flat-square)
 ![network](https://img.shields.io/badge/network-map%20tiles%20on%20request-a78bfa?style=flat-square)
